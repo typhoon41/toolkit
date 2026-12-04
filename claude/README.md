@@ -4,6 +4,7 @@ The `conventions` Claude Code plugin is an opinionated, strict set of coding con
 Angular, HTML/SCSS, accessibility and commits. It is not a menu of soft suggestions: it suits teams that want firm
 rules applied every time. The conventions are skills, backed by hooks that:
 
+- keep Claude's edits out of a repository's main checkout, so work happens in a git worktree,
 - load the skills that own a file before Claude edits it,
 - flag banned patterns in what Claude just wrote,
 - format C# whitespace.
@@ -93,6 +94,7 @@ All hooks are PowerShell 7 scripts in `hooks/` sharing the `ConventionHooks` mod
 
 | Event | Script | What it does |
 |---|---|---|
+| PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit` | `Invoke-WorktreeGuard.ps1` | Blocks an edit of a file in a repository's main checkout and tells Claude to call `EnterWorktree` (or `git worktree add`) and retry inside the worktree. Files in a linked worktree, files git ignores and files outside any repository pass. Edits made through shell commands are not caught. |
 | PreToolUse `Edit\|Write\|MultiEdit` | `Invoke-SkillGate.ps1` | Blocks the edit until the skills that own the file are loaded, and names the `Skill` calls to make. `RequiredSkills.psd1` maps extensions to core skills (`.cs` → code-design + dotnet, `.ts` → code-design + typescript, `.html`/`.scss`/`.css` → code-design + html-scss, `.ps1`/`.psm1`/`.psd1`/`.yml`/`.yaml` → code-design). It adds `angular` from `@angular/core` 20 and the integration skills above when the project depends on them. Tracked per session and per subagent. |
 | PostToolUse `Skill`, UserPromptExpansion | `Invoke-SkillGate.ps1` | Records a loaded `conventions:<skill>`, from the Skill tool or a `/conventions:<skill>` command. |
 | PostToolUse `Edit\|Write\|MultiEdit` | `Invoke-BannedPatternGuard.ps1` | Checks only the text just written against `BannedPatterns.psd1` and the project's rules. Findings go back to Claude (exit 2) naming the owning skill; the edit is kept. Angular rules apply only in projects on `@angular/core` 20+. |
@@ -120,7 +122,7 @@ repository root:
 
 ```json
 {
-  "hooks": { "skillGate": true, "bannedPatternGuard": true, "dotnetFormat": false },
+  "hooks": { "worktreeGuard": true, "skillGate": true, "bannedPatternGuard": true, "dotnetFormat": false },
   "disabledRules": ["css-grid"],
   "rules": [
     { "id": "no-console", "extensions": [".ts"], "pattern": "console\\.log", "message": "use the logger", "skill": "logging" }

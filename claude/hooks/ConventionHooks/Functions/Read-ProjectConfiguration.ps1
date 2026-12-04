@@ -42,6 +42,7 @@ function Read-ProjectConfiguration {
         SkillGate          = Get-BooleanSetting -Object $hooks -Name 'skillGate' -Default $true -Source $file
         BannedPatternGuard = Get-BooleanSetting -Object $hooks -Name 'bannedPatternGuard' -Default $true -Source $file
         DotnetFormat       = Get-BooleanSetting -Object $hooks -Name 'dotnetFormat' -Default $true -Source $file
+        WorktreeGuard      = Get-BooleanSetting -Object $hooks -Name 'worktreeGuard' -Default $true -Source $file
         DisabledRules      = @(Get-JsonProperty -Object $settings -Name 'disabledRules' -Default @() | ForEach-Object { [string]$_ })
         Rules              = @(Get-JsonProperty -Object $settings -Name 'rules' -Default @() | ForEach-Object { ConvertTo-BannedPatternDefinition -Rule $_ })
         RequiredSkills     = $requiredSkills

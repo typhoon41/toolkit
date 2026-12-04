@@ -1,7 +1,18 @@
 {
-  "description": "Convention hooks: require the owning skills before an edit, flag banned patterns after it (warn only).",
+  "description": "Convention hooks: keep edits out of a repository's main checkout, require the owning skills before an edit, flag banned patterns after it (warn only).",
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -File \"${CLAUDE_PLUGIN_ROOT}/hooks/Invoke-WorktreeGuard.ps1\"",
+            "statusMessage": "Checking for a worktree...",
+            "timeout": 30
+          }
+        ]
+      },
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
