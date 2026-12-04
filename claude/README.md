@@ -44,6 +44,7 @@ To use it locally, without GitHub: `/plugin marketplace add <path to this reposi
 | Needed for | What |
 |---|---|
 | All hooks | PowerShell 7 (`pwsh`) on `PATH`, on Windows, macOS or Linux (CI runs the tests on Linux) |
+| `/bpr` | `git` and the GitHub CLI (`gh`), signed in, in a repository hosted on GitHub |
 | C# formatting hook | The .NET SDK (`dotnet`) and an `.editorconfig` at the project root; without them the hook does nothing |
 | `browser-verification` (optional) | A browser Claude can drive, e.g. the **Claude in Chrome** extension connected to Claude Code; `chrome-devtools-mcp@chrome-devtools-plugins` adds media emulation |
 | Code navigation (optional) | `csharp-lsp@claude-plugins-official` / `typescript-lsp@claude-plugins-official`, with `csharp-ls` / `typescript-language-server` on `PATH` |
@@ -77,6 +78,12 @@ it:
 | `gmf-ecosystem` | the `.csproj` references `Gmf.DDD.Common`, `Gmf.Net.Core.Common` or `Gmf.Mail.Common` (package or project reference) | The Gmf types behind the `dotnet` rules: unit of work, events, conflicts, entities, Autofac, email |
 | `scss-solutions` | `package.json` depends on `@typhoon41/scss-solutions` | Its utility classes and mixins |
 | `toolkit-release` | (by description) the repository has a root `release.json` for the toolkit `release/` tooling | Release-note sections, version bumps |
+
+**Workflow** skills run only when the user types them:
+
+| Skill | What it does |
+|---|---|
+| `bpr` | `/bpr [ticket]`: moves the session's work into a git worktree if it is not in one, commits, pushes and opens a GitHub PR. With a ticket (`/bpr 66`), every commit and the PR carry `AB#66`, which links them to the Azure Boards ticket. Then it deletes the worktree folder and the local branch; the remote branch and the PR stay. Type `/conventions:bpr` if another plugin also has a `bpr`. |
 
 `toolkit-release` is the one integration the hook does not gate: there is no package dependency to detect, so its
 description decides when Claude loads it.
