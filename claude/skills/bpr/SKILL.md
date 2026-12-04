@@ -86,12 +86,13 @@ Check that `git branch --show-current` is not the default branch; if it is, stop
    unpushed.
 2. Remove the worktree folder:
    - If this session entered it with EnterWorktree, call **ExitWorktree** with `action: remove`.
-   - Otherwise run `git -C <main checkout> worktree remove <worktree path>`. The main checkout is the parent of
-     `--git-common-dir`. Run it from the main checkout, never from inside the folder: Windows will not delete a folder
+   - Otherwise run `git -C <main checkout> worktree remove <worktree path>`. The main checkout is the first
+     `worktree` line of `git worktree list --porcelain`; the parent of `--git-common-dir` is wrong for a submodule or
+     a separate git dir. Run it from the main checkout, never from inside the folder: Windows will not delete a folder
      a shell is in.
    - If git refuses because of untracked files, list them and ask before adding `--force`.
-3. Delete the local branch and prune: `git -C <main checkout> branch -D <branch>`, then `git worktree prune`. The remote
-   branch and the PR stay.
+3. Delete the local branch and prune: `git -C <main checkout> branch -D <branch>`, then
+   `git -C <main checkout> worktree prune`. The remote branch and the PR stay.
 
 If the session itself started inside the removed folder, say that its working folder is gone.
 
