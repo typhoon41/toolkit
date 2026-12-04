@@ -45,6 +45,7 @@ To use it locally, without GitHub: `/plugin marketplace add <path to this reposi
 |---|---|
 | All hooks | PowerShell 7 (`pwsh`) on `PATH`, on Windows, macOS or Linux (CI runs the tests on Linux) |
 | `/bpr` | `git` and the GitHub CLI (`gh`), signed in, in a repository hosted on GitHub |
+| Worktree guard | `git` on `PATH`; without it the guard lets every edit through |
 | C# formatting hook | The .NET SDK (`dotnet`) and an `.editorconfig` at the project root; without them the hook does nothing |
 | `browser-verification` (optional) | A browser Claude can drive, e.g. the **Claude in Chrome** extension connected to Claude Code; `chrome-devtools-mcp@chrome-devtools-plugins` adds media emulation |
 | Code navigation (optional) | `csharp-lsp@claude-plugins-official` / `typescript-lsp@claude-plugins-official`, with `csharp-ls` / `typescript-language-server` on `PATH` |

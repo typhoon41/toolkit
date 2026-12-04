@@ -25,10 +25,21 @@ BeforeAll {
     }
 
     function Invoke-Guard {
-        param([string] $Root, [string] $Path, [string] $Tool = 'Edit')
+        param([string] $Root, [string] $Path, [string] $Tool = 'Edit', [switch] $WithoutGit)
         $key = if ($Tool -eq 'NotebookEdit') { 'notebook_path' } else { 'file_path' }
         $payload = @{ hook_event_name = 'PreToolUse'; cwd = $Root; tool_name = $Tool; tool_input = @{ $key = $Path } }
-        $output = $payload | ConvertTo-Json -Depth 5 -Compress | & pwsh -NoProfile -NonInteractive -File $script:GuardScript 2>&1
+        $pwsh = (Get-Process -Id $PID).Path
+        $searchPath = $env:PATH
+        try {
+            if ($WithoutGit) {
+                # Only the folder of pwsh itself stays on PATH, which holds no git.
+                $env:PATH = Split-Path -Parent $pwsh
+            }
+            $output = $payload | ConvertTo-Json -Depth 5 -Compress | & $pwsh -NoProfile -NonInteractive -File $script:GuardScript 2>&1
+        }
+        finally {
+            $env:PATH = $searchPath
+        }
         [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output | Out-String) }
     }
 }
@@ -68,6 +79,12 @@ Describe 'Invoke-WorktreeGuard.ps1' {
     It 'allows a file outside any repository' {
         $result = Invoke-Guard -Root $Repository.Outside -Path (Join-Path $Repository.Outside 'plan.md')
         $result.ExitCode | Should -Be 0
+    }
+
+    It 'allows the edit when git is not installed' {
+        $result = Invoke-Guard -Root $Repository.Main -Path (Join-Path $Repository.Main 'src/week.ts') -WithoutGit
+        $result.ExitCode | Should -Be 0
+        $result.Output | Should -BeNullOrEmpty
     }
 
     It 'allows a main-checkout edit when the project switches the guard off' {
