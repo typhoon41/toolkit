@@ -68,8 +68,8 @@ Check that `git branch --show-current` is not the default branch; if it is, stop
 
 ## 7. Pull request
 
-- If `gh pr view --json url` finds a PR for the branch, the push already updated it. Edit its body only if the ticket
-  line is missing.
+- If `gh pr list --head <branch> --state open --json url` finds an open PR, the push already updated it. Edit its
+  body only if the ticket line is missing. A closed or merged PR for the branch does not count.
 - Otherwise run `gh pr create --base <default> --head <branch> --title "<type(scope): description>" --body-file <file>`.
   Write the file under the job or session temp folder, never in the repository.
 - The title follows `conventional-commits`. The body is `AB#<id>` on its own line (when there is a ticket), a blank
