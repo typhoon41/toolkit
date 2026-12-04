@@ -60,6 +60,11 @@ fix(calendar): keep the week when saving an entry
 AB#66
 ```
 
+With a ticket, commits made before `/bpr` must carry the footer too.
+`git log --invert-grep --grep='^AB#<id>$' --format='%h %s' origin/<default>..HEAD` lists the commits of the PR that
+lack it. If it lists any, stop and name them: adding the footer rewrites history, which is the user's call, and a
+pushed commit would need a force-push.
+
 A commit hook that fails is a finding to fix, not to skip.
 
 ## 6. Push
