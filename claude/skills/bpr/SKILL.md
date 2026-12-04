@@ -30,13 +30,17 @@ Skip this step in a linked worktree.
 1. Take only the files this session changed. If the checkout has other changes too, ask which belong to this work; the
    rest stays where it is.
 2. Stash them: `git stash push -u -m "bpr: <slug>" -- <paths>`. The stash is shared by every worktree of the repository.
-3. Create the worktree:
+3. Keep the worktree out of the checkout's status. If `git check-ignore -q .claude/worktrees/` exits non-zero, append
+   `.claude/worktrees/` to the file `git rev-parse --path-format=absolute --git-path info/exclude` names. It is local
+   to this clone and never committed; say in the report that it was added and that the project's `.gitignore` should
+   carry the line instead.
+4. Create the worktree:
    - From the default branch: call **EnterWorktree** with `name: <slug>`.
    - From a feature branch already checked out here: `git switch <default>` in the main checkout,
      `git worktree add .claude/worktrees/<slug> <branch>`, then **EnterWorktree** with that `path`.
    - With unpushed commits on the default branch: stop and ask. Moving them means resetting the default branch, which
      is the user's call.
-4. In the worktree: `git stash pop`. On a conflict, stop and report; the stash stays in the list.
+5. In the worktree: `git stash pop`. On a conflict, stop and report; the stash stays in the list.
 
 ## 4. Branch name
 
@@ -106,4 +110,5 @@ If the session itself started inside the removed folder, say that its working fo
 
 ## 9. Report
 
-The PR URL, its title, the branch, and the linked ticket (or "not linked").
+The PR URL, its title, the branch, the linked ticket (or "not linked"), and whether step 3 added
+`.claude/worktrees/` to `info/exclude`.

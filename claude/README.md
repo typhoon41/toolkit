@@ -33,6 +33,10 @@ Install it once with:
 claude plugin install conventions@toolkit --scope project
 ```
 
+Add `.claude/worktrees/` to the project's `.gitignore`. The worktree guard sends Claude to `EnterWorktree`, which
+creates worktrees in that folder of the main checkout, and git would list them as untracked otherwise. `/bpr` adds the
+line to the clone's local `.git/info/exclude` when the project does not ignore the folder yet.
+
 With `autoUpdate`, a new plugin `version` is fetched in the background after startup; run `/reload-plugins` when
 asked. To update on demand: `claude plugin update conventions@toolkit`.
 
