@@ -62,10 +62,15 @@ fix(calendar): keep the week when saving an entry
 AB#66
 ```
 
-With a ticket, commits made before `/bpr` must carry the footer too.
-`git log --invert-grep --grep='^AB#<id>$' --format='%h %s' origin/<default>..HEAD` lists the commits of the PR that
-lack it. If it lists any, stop and name them: adding the footer rewrites history, which is the user's call, and a
-pushed commit would need a force-push.
+With a ticket, commits made before `/bpr` must carry the footer too. This reads the footer of every commit of the PR,
+so an `AB#<id>` line in the middle of a message does not count:
+
+```
+git -c trailer.separators='#:' log --format='%h %s [%(trailers:key=AB,valueonly,separator=%x2C)]' origin/<default>..HEAD
+```
+
+Each commit whose brackets do not hold `<id>` lacks it. If there is any, stop and name them: adding the footer
+rewrites history, which is the user's call, and a pushed commit would need a force-push.
 
 A commit hook that fails is a finding to fix, not to skip.
 
