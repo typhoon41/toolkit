@@ -95,9 +95,10 @@ own `CLAUDE.md`.
 
 ## Hooks
 
-All hooks are PowerShell 7 scripts in `hooks/` sharing the `ConventionHooks` module. They skip the folders in
-`GuardedPaths.psd1` (`node_modules`, `bin`, `obj`, `dist`, `.angular`, `Migrations`) and generated files
-(`*.Designer.cs`, `*.g.cs`, `*.generated.*`).
+All hooks are PowerShell 7 scripts in `hooks/` sharing the `ConventionHooks` module. All but the worktree guard
+skip the folders in `GuardedPaths.psd1` (`node_modules`, `bin`, `obj`, `dist`, `.angular`, `Migrations`) and
+generated files (`*.Designer.cs`, `*.g.cs`, `*.generated.*`). The worktree guard checks every file git does not
+ignore, since a tracked migration or generated file in the main checkout is still the user's working copy.
 
 | Event | Script | What it does |
 |---|---|---|
