@@ -40,6 +40,12 @@ Skip this step in a linked worktree.
 
 ## 4. Branch name
 
+The work never ships from the default branch. A linked worktree can be on it:
+
+- With commits ahead of `origin/<default>`: stop and ask. Moving them means resetting the default branch, which is
+  the user's call.
+- Otherwise create a branch for the work: `git switch -c <type>/<kebab-case-summary>`.
+
 Rename a generated branch (`worktree-*` or similar) to `<type>/<kebab-case-summary>`, the type as in the commit
 subjects: `git branch -m feat/weekly-calendar-export`.
 
@@ -58,7 +64,7 @@ A commit hook that fails is a finding to fix, not to skip.
 
 ## 6. Push
 
-`git push -u origin <branch>`.
+Check that `git branch --show-current` is not the default branch; if it is, stop. Then `git push -u origin <branch>`.
 
 ## 7. Pull request
 
