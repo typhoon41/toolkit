@@ -35,7 +35,7 @@ Describe 'Read-ProjectConfiguration' {
     It 'keeps the defaults without a working folder or a configuration file' {
         foreach ($root in '', (New-ConfiguredProject $null)) {
             $project = Read-ProjectConfiguration -Root $root
-            $project.SkillGate, $project.BannedPatternGuard, $project.DotnetFormat | Should -Be @($true, $true, $true)
+            $project.SkillGate, $project.BannedPatternGuard, $project.DotnetFormat, $project.WorktreeGuard | Should -Be @($true, $true, $true, $true)
             $project.DisabledRules | Should -BeNullOrEmpty
             $project.Rules | Should -BeNullOrEmpty
             $project.ExcludedFolders | Should -Contain 'Migrations'
@@ -51,7 +51,7 @@ Describe 'Read-ProjectConfiguration' {
     It 'reads switches, disabled rules, rules, required skills and folders' {
         $root = New-ConfiguredProject (@'
 {
-  "hooks": { "skillGate": false, "dotnetFormat": false },
+  "hooks": { "skillGate": false, "dotnetFormat": false, "worktreeGuard": false },
   "disabledRules": ["css-grid"],
   "rules": [ { "id": "no-console", "extensions": [".TS"], "pattern": "console\\.log", "message": "use the logger", "whenProjectDependsOn": "@angular/core" } ],
   "requiredSkills": { ".RAZOR": ["code-design", "dotnet"] },
@@ -62,6 +62,7 @@ Describe 'Read-ProjectConfiguration' {
         $project.SkillGate | Should -BeFalse
         $project.BannedPatternGuard | Should -BeTrue
         $project.DotnetFormat | Should -BeFalse
+        $project.WorktreeGuard | Should -BeFalse
         $project.DisabledRules | Should -Be @('css-grid')
         $project.Rules[0].Id | Should -Be 'no-console'
         $project.Rules[0].Extensions | Should -Be @('.ts')

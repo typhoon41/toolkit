@@ -4,6 +4,7 @@ The `conventions` Claude Code plugin is an opinionated, strict set of coding con
 Angular, HTML/SCSS, accessibility and commits. It is not a menu of soft suggestions: it suits teams that want firm
 rules applied every time. The conventions are skills, backed by hooks that:
 
+- keep Claude's edits out of a repository's main checkout, so work happens in a git worktree,
 - load the skills that own a file before Claude edits it,
 - flag banned patterns in what Claude just wrote,
 - format C# whitespace.
@@ -32,6 +33,10 @@ Install it once with:
 claude plugin install conventions@toolkit --scope project
 ```
 
+Add `.claude/worktrees/` to the project's `.gitignore`. The worktree guard sends Claude to `EnterWorktree`, which
+creates worktrees in that folder of the main checkout, and git would list them as untracked otherwise. `/bpr` adds the
+line to the clone's local `.git/info/exclude` when the project does not ignore the folder yet.
+
 With `autoUpdate`, a new plugin `version` is fetched in the background after startup; run `/reload-plugins` when
 asked. To update on demand: `claude plugin update conventions@toolkit`.
 
@@ -43,6 +48,8 @@ To use it locally, without GitHub: `/plugin marketplace add <path to this reposi
 | Needed for | What |
 |---|---|
 | All hooks | PowerShell 7 (`pwsh`) on `PATH`, on Windows, macOS or Linux (CI runs the tests on Linux) |
+| `/bpr` | `git` and the GitHub CLI (`gh`), signed in, in a repository hosted on GitHub |
+| Worktree guard | `git` on `PATH`; without it the guard lets every edit through |
 | C# formatting hook | The .NET SDK (`dotnet`) and an `.editorconfig` at the project root; without them the hook does nothing |
 | `browser-verification` (optional) | A browser Claude can drive, e.g. the **Claude in Chrome** extension connected to Claude Code; `chrome-devtools-mcp@chrome-devtools-plugins` adds media emulation |
 | Code navigation (optional) | `csharp-lsp@claude-plugins-official` / `typescript-lsp@claude-plugins-official`, with `csharp-ls` / `typescript-language-server` on `PATH` |
@@ -77,6 +84,12 @@ it:
 | `scss-solutions` | `package.json` depends on `@typhoon41/scss-solutions` | Its utility classes and mixins |
 | `toolkit-release` | (by description) the repository has a root `release.json` for the toolkit `release/` tooling | Release-note sections, version bumps |
 
+**Workflow** skills run only when the user types them:
+
+| Skill | What it does |
+|---|---|
+| `bpr` | `/bpr [ticket]`: moves the session's work into a git worktree if it is not in one, commits, pushes and opens a GitHub PR. With a ticket (`/bpr 66`), every commit and the PR carry `AB#66`, which links them to the Azure Boards ticket. Then it deletes the worktree folder and the local branch; the remote branch and the PR stay. Type `/conventions:bpr` if another plugin also has a `bpr`. |
+
 `toolkit-release` is the one integration the hook does not gate: there is no package dependency to detect, so its
 description decides when Claude loads it.
 
@@ -87,12 +100,14 @@ own `CLAUDE.md`.
 
 ## Hooks
 
-All hooks are PowerShell 7 scripts in `hooks/` sharing the `ConventionHooks` module. They skip the folders in
-`GuardedPaths.psd1` (`node_modules`, `bin`, `obj`, `dist`, `.angular`, `Migrations`) and generated files
-(`*.Designer.cs`, `*.g.cs`, `*.generated.*`).
+All hooks are PowerShell 7 scripts in `hooks/` sharing the `ConventionHooks` module. All but the worktree guard
+skip the folders in `GuardedPaths.psd1` (`node_modules`, `bin`, `obj`, `dist`, `.angular`, `Migrations`) and
+generated files (`*.Designer.cs`, `*.g.cs`, `*.generated.*`). The worktree guard checks every file git does not
+ignore, since a tracked migration or generated file in the main checkout is still the user's working copy.
 
 | Event | Script | What it does |
 |---|---|---|
+| PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit` | `Invoke-WorktreeGuard.ps1` | Blocks an edit of a file in a repository's main checkout and tells Claude to call `EnterWorktree` (or `git worktree add`) and retry inside the worktree. Files in a linked worktree, files git ignores and files outside any repository pass. Edits made through shell commands are not caught. |
 | PreToolUse `Edit\|Write\|MultiEdit` | `Invoke-SkillGate.ps1` | Blocks the edit until the skills that own the file are loaded, and names the `Skill` calls to make. `RequiredSkills.psd1` maps extensions to core skills (`.cs` → code-design + dotnet, `.ts` → code-design + typescript, `.html`/`.scss`/`.css` → code-design + html-scss, `.ps1`/`.psm1`/`.psd1`/`.yml`/`.yaml` → code-design). It adds `angular` from `@angular/core` 20 and the integration skills above when the project depends on them. Tracked per session and per subagent. |
 | PostToolUse `Skill`, UserPromptExpansion | `Invoke-SkillGate.ps1` | Records a loaded `conventions:<skill>`, from the Skill tool or a `/conventions:<skill>` command. |
 | PostToolUse `Edit\|Write\|MultiEdit` | `Invoke-BannedPatternGuard.ps1` | Checks only the text just written against `BannedPatterns.psd1` and the project's rules. Findings go back to Claude (exit 2) naming the owning skill; the edit is kept. Angular rules apply only in projects on `@angular/core` 20+. |
@@ -120,7 +135,7 @@ repository root:
 
 ```json
 {
-  "hooks": { "skillGate": true, "bannedPatternGuard": true, "dotnetFormat": false },
+  "hooks": { "worktreeGuard": true, "skillGate": true, "bannedPatternGuard": true, "dotnetFormat": false },
   "disabledRules": ["css-grid"],
   "rules": [
     { "id": "no-console", "extensions": [".ts"], "pattern": "console\\.log", "message": "use the logger", "skill": "logging" }
