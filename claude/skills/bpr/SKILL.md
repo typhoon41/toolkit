@@ -12,8 +12,9 @@ branch, stash). Never merge, never force-push, never push to the default branch,
 
 ## 1. Ticket
 
-`$ARGUMENTS` is an Azure Boards ticket: `66` or `AB#66` both mean ticket 66. With no argument nothing is linked: don't
-ask for a ticket and write no `AB#` anywhere.
+`$ARGUMENTS` is an Azure Boards ticket: `66` or `AB#66` both mean ticket 66. With a ticket, load
+`conventions:work-items`: it owns how commits and the PR link to it. With no argument nothing is linked: don't ask for
+a ticket and write no `AB#` anywhere.
 
 ## 2. Look before moving anything
 
@@ -58,16 +59,8 @@ subjects: `git branch -m feat/weekly-calendar-export`.
 ## 5. Commit
 
 Load `conventions:conventional-commits` and follow it: one logical change per commit, each staged with explicit paths.
-With a ticket, every commit gets an `AB#<id>` footer after a blank line; the subject never carries the number:
-
-```
-fix(calendar): keep the week when saving an entry
-
-AB#66
-```
-
-With a ticket, commits made before `/bpr` must carry the footer too. This reads the footer of every commit of the PR,
-so an `AB#<id>` line in the middle of a message does not count:
+With a ticket, every commit carries the `work-items` footer, commits made before `/bpr` included. This reads the
+footer of every commit of the PR, so an `AB#<id>` line in the middle of a message does not count:
 
 ```
 git -c trailer.separators='#:' log --format='%h %s [%(trailers:key=AB,valueonly,separator=%x2C)]' origin/<default>..HEAD
@@ -89,8 +82,8 @@ Check that `git branch --show-current` prints a branch and that it is not the de
   count.
 - Otherwise run `gh pr create --base <default> --head <branch> --title "<type(scope): description>" --body-file <file>`.
   Write the file under the job or session temp folder, never in the repository.
-- The title follows `conventional-commits`. The body is `AB#<id>` on its own line (when there is a ticket), a blank
-  line, then one paragraph on what changed and why.
+- The title follows `conventional-commits`. The body is one paragraph on what changed and why, led by the ticket
+  line `work-items` prescribes when there is a ticket.
 
 ## 8. Clean up
 
