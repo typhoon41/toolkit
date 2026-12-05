@@ -13,11 +13,12 @@ are in the `nunit` and `vitest` skills.
 - **Unit**: one class or function, with collaborators replaced. Exhaustive rule matrices (every boundary, both sides
   of it, invalid, empty and null input) belong here.
 - **Integration**: the real pipeline and container in process, through an in-memory test host (ASP.NET Core
-  `WebApplicationFactory`, for example), with out-of-process edges (mail, external HTTP, the clock) replaced and no
-  real database. It proves routing, DI, authorization, validation registration, serialization, error translation and
-  orchestration, for representative happy paths and every error contract a client reacts to. It proves nothing about
-  SQL translation, constraints, collation or transactions: say so in the project's rule or coverage documentation
-  wherever a rule depends on them.
+  `WebApplicationFactory`, for example), with out-of-process edges (mail, external HTTP, the clock) replaced and, by
+  default, an in-memory database. It proves routing, DI, authorization, validation registration, serialization, error
+  translation and orchestration, for representative happy paths and every error contract a client reacts to. An
+  in-memory database proves nothing about SQL translation, constraints, collation or transactions. Where one of those
+  is the behavior, add a test at this level against a disposable real database (a container); where a rule depends on
+  one and has no such test, say so in the project's rule or coverage documentation.
 - **System (end to end)**: the deployed app driven like a user, one happy path per user-facing flow plus at most one
   or two business-critical negative cases. Every test creates its own records with unique keys and removes them, even
   after a failure; shared seed data is read-only.
