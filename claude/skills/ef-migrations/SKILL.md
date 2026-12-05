@@ -22,4 +22,6 @@ When adding a migration would make it the 7th in the `Migrations/` folder, merge
    already has it in `__EFMigrationsHistory`, so the deploy finds nothing pending.
 5. Verify the new snapshot equals the old one, and `dotnet ef migrations has-pending-model-changes` reports none.
 
-Data-only SQL in the old migrations is dropped: it has already run everywhere.
+Data SQL in the old migrations that only reshaped existing rows is dropped: it has already run everywhere. Reference
+or seed data a freshly created database still needs moves into the merged migration (`HasData` or `migrationBuilder`
+SQL) or the project's seeding, never away.
