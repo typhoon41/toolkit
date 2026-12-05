@@ -1,6 +1,6 @@
 ---
 name: nunit
-description: NUnit specifics on top of the testing skill - Fixture-suffixed classes, the constraint model, one whole-object comparison through a ShouldEqual extension over UsingPropertiesComparer, Data records and Source classes for TestCaseSource rows, an in-memory API host per fixture, parallel fixtures and cancellation tokens. Apply whenever writing, refactoring or reviewing an NUnit test project.
+description: NUnit specifics on top of the testing skill - Fixture-suffixed classes, the constraint model, one whole-object comparison through a ShouldEqual extension over UsingPropertiesComparer, Data records and Source classes for TestCaseSource rows, an in-memory API host per fixture when testing an API, parallel fixtures and cancellation tokens. Apply whenever writing, refactoring or reviewing an NUnit test project.
 ---
 
 # NUnit
@@ -16,13 +16,15 @@ The `testing` skill sets the shape of every test; this skill adds how NUnit expr
   `[OneTimeTearDown]`. Tests in a fixture share it, so each test creates its own data.
 - Pass `TestContext.CurrentContext.CancellationToken` to every awaited I/O call.
 
-## The in-memory API host
+## An in-memory API host
+
+When the tests host an ASP.NET Core API in process:
 
 - **One host per fixture.** Each host owns everything it writes: its own in-memory database name, mail pickup folder
   and log file, so parallel fixtures never share state.
-- The host runs in a dedicated environment (`Test`) whose settings live in the test project's
-  `appsettings.Test.json`, with fake values only. Production-only edges (captcha, server-side rendering processes)
-  stay off there; mail and published events go through recording decorators the tests read back.
+- The host runs in a dedicated test environment whose settings file in the test project holds fake values only.
+  Production-only edges stay off there; mail and published events go through recording decorators the tests read
+  back.
 - Under VSTest the entry assembly is `testhost`: an API that loads `<entry assembly>.xml` (Swagger XML comments)
   needs the test project to copy the API's documentation file to `testhost.xml` after each build.
 
