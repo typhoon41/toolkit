@@ -1,12 +1,12 @@
 {
   "name": "conventions",
   "displayName": "Toolkit Conventions",
-  "description": "Strict code-design, C#/.NET, TypeScript, Angular, HTML/SCSS, accessibility and commit conventions, with Gmf, scss-solutions and toolkit-release integrations loaded only where a project depends on them. Hooks keep edits out of a repository's main checkout, load the owning skills before an edit, flag banned patterns after it and format C# whitespace; projects tune them in .claude/conventions.json. /bpr ships the session's work as a pull request linked to an Azure Boards ticket.",
-  "version": "2.1.0",
+  "description": "Strict code-design, C#/.NET, TypeScript, Angular, HTML/SCSS, accessibility, testing (NUnit, Vitest) and commit conventions, with Gmf, scss-solutions, toolkit-release, Azure Boards work-item and EF Core migration integrations loaded only where a project depends on them. Hooks keep edits out of a repository's main checkout, load the owning skills before an edit, flag banned patterns after it and format C# whitespace; projects tune them in .claude/conventions.json. /bpr ships the session's work as a pull request linked to an Azure Boards ticket.",
+  "version": "2.2.0",
   "author": {
     "name": "Nikola Dragićević"
   },
   "repository": "https://github.com/typhoon41/toolkit",
   "homepage": "https://github.com/typhoon41/toolkit/tree/main/claude",
-  "keywords": ["conventions", "csharp", "dotnet", "angular", "typescript", "scss", "accessibility", "hooks", "worktree", "pull-request"]
+  "keywords": ["conventions", "csharp", "dotnet", "angular", "typescript", "scss", "accessibility", "testing", "nunit", "vitest", "azure-boards", "ef-core", "hooks", "worktree", "pull-request"]
 }
