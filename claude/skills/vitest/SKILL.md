@@ -13,10 +13,10 @@ spec and source files.
 `describe` names the unit and `it` reads as the rest of the sentence:
 `describe('CalendarDate')` + `it('moves $day back to Monday $monday')`.
 
-## The one expectation
+## Comparing the outcome
 
-- One `expect` per test. When the behavior has several observable parts, build one plain object from them (a small
-  `stateOf(...)` helper when several tests need it) and compare it once with `toEqual`.
+- The single assertion `testing` requires is one `expect(...).toEqual(...)` on a plain outcome object (built by a
+  small `stateOf(...)` helper when several tests need it).
 - `toMatchObject` only when the row deliberately pins a subset of the outcome.
 
 ## Rows

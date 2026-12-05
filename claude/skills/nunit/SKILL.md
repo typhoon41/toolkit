@@ -26,11 +26,11 @@ The `testing` skill sets the shape of every test; this skill adds how NUnit expr
 - Under VSTest the entry assembly is `testhost`: an API that loads `<entry assembly>.xml` (Swagger XML comments)
   needs the test project to copy the API's documentation file to `testhost.xml` after each build.
 
-## The one assertion
+## Comparing the outcome
 
 - **Constraint model only**, never the classic asserts.
-- **Compare whole objects** through one extension in the test project, so a test never repeats the comparer
-  boilerplate:
+- The single assertion `testing` requires compares whole objects through one extension in the test project, so a
+  test never repeats the comparer boilerplate:
 
   ```csharp
   public static void ShouldEqual<T>(this T actual, T expected) =>
@@ -43,7 +43,8 @@ The `testing` skill sets the shape of every test; this skill adds how NUnit expr
   The outcome is a named record built from what the act produced (status code, stored rows, sent emails, published
   events); the expected value is the same record from its expected-outcome builder:
   `stored.ShouldEqual(StoredOrder.ExpectedFor(order))`.
-- No anonymous projections, and no `Assert.EnterMultipleScope` / `Assert.Multiple`.
+- No anonymous projections as the outcome. NUnit's multiple-assert scopes are `Assert.EnterMultipleScope` and
+  `Assert.Multiple`.
 
 ## Rows
 
