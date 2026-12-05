@@ -36,13 +36,13 @@ are in the `nunit` and `vitest` skills.
 - **Deterministic**: no wall-clock sleeps or polling without a bounded timeout, no uncontrolled randomness where the
   value affects the outcome, explicit culture when formatting or parsing, a fixed clock instead of "today" where the
   code under test allows it.
-- **Parallel-safe**: a test owns its data (unique keys, its own dates or slots) and never counts state other tests can
+- **Parallel-safe**: a test owns its data (unique keys, its own dates or ranges) and never counts state other tests can
   change. When tests clash in parallel, fix the tests or the shared resource, never serialize the run.
 
 ## Names
 
 - Say what the behavior does in **4-5 words** (6-7 at most), in the language's naming style, without `Should`, `Test`
-  or `When_` prefixes and without underscores: `RejectWeekendDays`, `KeepStoredName`, `ThrowForInvalidData`. A
+  or `When_` prefixes and without underscores: `RejectEmptyCart`, `KeepStoredName`, `ThrowForInvalidData`. A
   framework that discovers tests by name (pytest's `test_` functions and `Test` classes) keeps the prefix it needs,
   in its own naming style; the rest of the rule still applies.
 - **Don't repeat the context**: a test in a fixture or `describe` about orders doesn't say "Order".
@@ -65,8 +65,8 @@ Remove duplication in this order, and always search before adding a step:
 
 - **Builders** produce valid objects by default; a test states only the values that matter to it. Build invalid input
   directly.
-- **Code books**: one static class per domain concept (`Page`, `Language`, `OpeningHours`) whose members are named for
-  their meaning (`CustomerNotified`, `English`, `Noon`), never for the test that first needed them. Members are
+- **Code books**: one static class per domain concept (`Currency`, `Language`, `OrderStatus`) whose members are named for
+  their meaning (`Euro`, `English`, `Shipped`), never for the test that first needed them. Members are
   constants or expression-bodied, returning a fresh object on every access: never cache a mutable object in a static
   field. Promotion: inline while one test needs it, a test-file member when that file reuses it, a code book once a
   second file needs it.

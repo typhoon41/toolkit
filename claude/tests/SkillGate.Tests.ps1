@@ -152,7 +152,7 @@ Describe 'Invoke-SkillGate.ps1' {
         $project = Join-Path $TestDrive ([guid]::NewGuid())
         New-Item -ItemType Directory -Path $project -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $project 'Api.Tests.csproj') -Value '<Project><ItemGroup><PackageReference Include="NUnit" /></ItemGroup></Project>'
-        $result = Invoke-Gate (New-EditPayload (Join-Path $project 'BookingFixture.cs')) $script:Root
+        $result = Invoke-Gate (New-EditPayload (Join-Path $project 'OrderFixture.cs')) $script:Root
         $result.ExitCode | Should -Be 2
         $result.Output | Should -Match 'conventions:testing'
         $result.Output | Should -Match 'conventions:nunit'

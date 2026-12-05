@@ -52,9 +52,9 @@ When the tests host an ASP.NET Core API in process:
 
 - **Parameterized tests use a `*Data` record and a `*Source` class**, never inline `[TestCase]` rows:
   - `<Concept>Data` is a record holding one row's values, its expected value included
-    (`StartTimeData(TimeOnly Start, HttpStatusCode Expected)`).
+    (`QuantityData(int Quantity, HttpStatusCode Expected)`).
   - `<Concept>Source` has one `static IEnumerable<TestCaseData> Cases`, used as
-    `[TestCaseSource(typeof(StartTimeSource), nameof(StartTimeSource.Cases))]`, with a readable `SetName` /
+    `[TestCaseSource(typeof(QuantitySource), nameof(QuantitySource.Cases))]`, with a readable `SetName` /
     `SetArgDisplayNames` per row.
   - The test method takes the `Data` record.
 - They live in a `Sources/` folder under the fixtures' folder, one type per file.
