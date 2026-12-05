@@ -13,8 +13,8 @@ required: work without one goes ahead unlinked.
 Settle which ticket the work belongs to, if any:
 
 1. If the project's `CLAUDE.md` names the ticket for this work, use it.
-2. Else, if an Azure DevOps work-item tool is available (the azure-devops MCP server's work item or search tools),
-   search the board for the ticket that matches the task.
+2. Else, if a tool that searches Azure Boards work items is available, search the board for the ticket that matches
+   the task.
 3. Otherwise, or if no single ticket clearly matches, **ask the user for the ticket number**. Never guess, and never
    reuse a number from unrelated work.
 4. If the user says there is no ticket, or not to link this work, add no `AB#` mention anywhere. That is a valid
@@ -28,13 +28,13 @@ With a ticket, the `conventional-commits` subject stays unchanged and the link g
 The subject feeds the release notes, so it never carries the number:
 
 ```
-fix(calendar): keep the week when saving an entry
+fix(orders): keep the discount when editing an order
 
-AB#66
+AB#<id>
 ```
 
-Every commit on a linked branch carries the footer, docs and chore commits included: release notes are built from
-the PR's individual commits. A commit already pushed without it stays as it is; rewriting pushed history is the
+Every commit on a linked branch carries the footer, docs and chore commits included, so each commit stays linked on
+its own after a rebase, cherry-pick or squash. A commit already pushed without it stays as it is; rewriting pushed history is the
 user's call.
 
 ## Pull requests
