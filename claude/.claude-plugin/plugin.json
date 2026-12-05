@@ -1,7 +1,7 @@
 {
   "name": "conventions",
   "displayName": "Toolkit Conventions",
-  "description": "Strict code-design, C#/.NET, TypeScript, Angular, HTML/SCSS, accessibility, testing (NUnit, Vitest) and commit conventions, with Gmf, scss-solutions, toolkit-release, Azure Boards work-item and EF Core migration integrations loaded only where a project depends on them. Hooks keep edits out of a repository's main checkout, load the owning skills before an edit, flag banned patterns after it and format C# whitespace; projects tune them in .claude/conventions.json. /bpr ships the session's work as a pull request linked to an Azure Boards ticket.",
+  "description": "Strict code-design, C#/.NET, TypeScript, Angular, HTML/SCSS, accessibility, testing (NUnit, Vitest) and commit conventions, with Gmf, scss-solutions, toolkit-release, Azure Boards work-item and EF Core migration integrations, gated where a project depends on them or loaded when their task applies. Hooks keep edits out of a repository's main checkout, load the owning skills before an edit, flag banned patterns after it and format C# whitespace; projects tune them in .claude/conventions.json. /bpr ships the session's work as a pull request linked to an Azure Boards ticket.",
   "version": "2.2.0",
   "author": {
     "name": "Nikola Dragićević"

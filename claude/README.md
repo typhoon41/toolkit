@@ -1,8 +1,8 @@
 # claude
 
 The `conventions` Claude Code plugin is an opinionated, strict set of coding conventions for C#/.NET, TypeScript,
-Angular, HTML/SCSS, accessibility and commits. It is not a menu of soft suggestions: it suits teams that want firm
-rules applied every time. The conventions are skills, backed by hooks that:
+Angular, HTML/SCSS, accessibility, testing and commits. It is not a menu of soft suggestions: it suits teams that
+want firm rules applied every time. The conventions are skills, backed by hooks that:
 
 - keep Claude's edits out of a repository's main checkout, so work happens in a git worktree,
 - load the skills that own a file before Claude edits it,
