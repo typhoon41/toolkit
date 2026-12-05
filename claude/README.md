@@ -75,7 +75,7 @@ type:
 | `browser-verification` | Finishing any UI change: lint, run, test in a real browser and measure ([Claude in Chrome tools](skills/browser-verification/claude-in-chrome.md)) |
 | `conventional-commits` | Commit messages, PR titles and descriptions |
 | `testing` | Any test, any stack: test levels, one assertion on one outcome object, names, the duplication ladder, test data, shared test code, determinism, parallel safety |
-| `vitest` | `*.spec.ts` run by Vitest: `it.each` rows, one `toEqual`, sources classes, a faked clock |
+| `vitest` | Test files run by Vitest (`*.spec.*`, `*.test.*`): `it.each` rows, one `toEqual`, sources classes, a faked clock |
 
 **Integration** skills cover a specific library or tooling. The gate requires them only when the project depends on
 it:

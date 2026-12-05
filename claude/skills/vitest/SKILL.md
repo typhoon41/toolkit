@@ -1,6 +1,6 @@
 ---
 name: vitest
-description: Vitest specifics on top of the testing skill - describe and it naming, it.each with named input objects and $field titles, one toEqual on an outcome object, long row lists in sources/ classes, a faked clock, TypeScript-only tests. Apply whenever writing, refactoring or reviewing a *.spec.ts file run by Vitest.
+description: Vitest specifics on top of the testing skill - describe and it naming, it.each with named input objects and $field titles, one toEqual on an outcome object, long row lists in sources/ classes, a faked clock, TypeScript-only tests. Apply whenever writing, refactoring or reviewing a test file run by Vitest (*.spec.* or *.test.*).
 ---
 
 # Vitest
