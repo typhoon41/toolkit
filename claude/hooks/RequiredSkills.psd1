@@ -5,8 +5,9 @@
     in the Directory.Build.props chain MSBuild imports for it, or a ProjectReference to <Package>.csproj
     (New-DependencyInventory). For npm, 'package>=major' also requires that major version, so a framework skill is
     required only where it applies; NuGet packages are detected by presence only, so their minimum is not checked.
-    Skills that apply only conditionally otherwise (accessibility, toolkit-release) are not gated: their
-    descriptions decide.
+    Skills that apply only conditionally otherwise (accessibility, toolkit-release, work-items, ef-migrations) are
+    not gated, nor are testing and vitest for TypeScript (an npm dependency would gate every .ts file): their
+    descriptions decide. NUnit is referenced only by test projects, so it gates testing and nunit.
 #>
 @{
     Extensions           = @{
@@ -35,5 +36,6 @@
         'Gmf.DDD.Common'            = @{ '.cs' = @('gmf-ecosystem') }
         'Gmf.Net.Core.Common'       = @{ '.cs' = @('gmf-ecosystem') }
         'Gmf.Mail.Common'           = @{ '.cs' = @('gmf-ecosystem') }
+        'NUnit'                     = @{ '.cs' = @('testing', 'nunit') }
     }
 }
