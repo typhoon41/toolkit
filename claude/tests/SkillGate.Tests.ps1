@@ -148,6 +148,35 @@ Describe 'Invoke-SkillGate.ps1' {
         $result.Output | Should -Not -Match 'gmf-ecosystem'
     }
 
+    It 'adds testing and nunit to C# in an NUnit test project' {
+        $project = Join-Path $TestDrive ([guid]::NewGuid())
+        New-Item -ItemType Directory -Path $project -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $project 'Api.Tests.csproj') -Value '<Project><ItemGroup><PackageReference Include="NUnit" /></ItemGroup></Project>'
+        $result = Invoke-Gate (New-EditPayload (Join-Path $project 'OrderFixture.cs')) $script:Root
+        $result.ExitCode | Should -Be 2
+        $result.Output | Should -Match 'conventions:testing'
+        $result.Output | Should -Match 'conventions:nunit'
+    }
+
+    It 'adds testing and nunit to C# a sibling NUnit project compiles' {
+        $project = Join-Path $TestDrive ([guid]::NewGuid())
+        New-Item -ItemType Directory -Path $project -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $project 'Api.csproj') -Value '<Project />'
+        Set-Content -LiteralPath (Join-Path $project 'Api.Tests.csproj') -Value '<Project><ItemGroup><PackageReference Include="NUnit" /></ItemGroup></Project>'
+        $result = Invoke-Gate (New-EditPayload (Join-Path $project 'Service.cs')) $script:Root
+        $result.ExitCode | Should -Be 2
+        $result.Output | Should -Match 'conventions:testing'
+        $result.Output | Should -Match 'conventions:nunit'
+    }
+
+    It 'requires no testing or nunit in C# without NUnit' {
+        $project = Join-Path $TestDrive ([guid]::NewGuid())
+        New-Item -ItemType Directory -Path $project -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $project 'Api.csproj') -Value '<Project />'
+        $result = Invoke-Gate (New-EditPayload (Join-Path $project 'Service.cs')) $script:Root
+        $result.Output | Should -Not -Match 'conventions:(testing|nunit)'
+    }
+
     It 'requires code-design for <File>' -ForEach @(
         @{ File = 'Publish.ps1' }, @{ File = 'Hooks.psm1' }, @{ File = 'Rules.psd1' }, @{ File = 'azure-pipelines.yml' }, @{ File = 'build.yaml' }
     ) {

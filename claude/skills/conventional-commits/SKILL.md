@@ -15,8 +15,8 @@ imperative description of what changes for the user: `fix(calendar): keep the we
 
 Types: `feat`, `fix`, `docs`, `perf`, `refactor`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
 
-The PR title uses the same format. The PR description links the ticket, then one paragraph on what changed and why
-for a reviewer who has not read the ticket - not a changelog, no headings.
+The PR title uses the same format. The PR description links the ticket when there is one (`work-items`), then one
+paragraph on what changed and why for a reviewer who has not read the ticket - not a changelog, no headings.
 
 One logical change per commit, so each becomes one accurate release-note line.
 

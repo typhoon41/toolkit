@@ -1,8 +1,8 @@
 # claude
 
 The `conventions` Claude Code plugin is an opinionated, strict set of coding conventions for C#/.NET, TypeScript,
-Angular, HTML/SCSS, accessibility and commits. It is not a menu of soft suggestions: it suits teams that want firm
-rules applied every time. The conventions are skills, backed by hooks that:
+Angular, HTML/SCSS, accessibility, testing and commits. It is not a menu of soft suggestions: it suits teams that
+want firm rules applied every time. The conventions are skills, backed by hooks that:
 
 - keep Claude's edits out of a repository's main checkout, so work happens in a git worktree,
 - load the skills that own a file before Claude edits it,
@@ -74,6 +74,8 @@ type:
 | `accessibility` | User-facing UI: WCAG 2.2 AA |
 | `browser-verification` | Finishing any UI change: lint, run, test in a real browser and measure ([Claude in Chrome tools](skills/browser-verification/claude-in-chrome.md)) |
 | `conventional-commits` | Commit messages, PR titles and descriptions |
+| `testing` | Any test, any stack: test levels, one assertion on one outcome object, names, the duplication ladder, test data, shared test code, determinism, parallel safety |
+| `vitest` | Test files run by Vitest (`*.spec.*`, `*.test.*`): `it.each` rows, one `toEqual`, sources classes, a faked clock |
 
 **Integration** skills cover a specific library or tooling. The gate requires them only when the project depends on
 it:
@@ -82,16 +84,21 @@ it:
 |---|---|---|
 | `gmf-ecosystem` | the `.csproj` references `Gmf.DDD.Common`, `Gmf.Net.Core.Common` or `Gmf.Mail.Common` (package or project reference) | The Gmf types behind the `dotnet` rules: unit of work, events, conflicts, entities, Autofac, email |
 | `scss-solutions` | `package.json` depends on `@typhoon41/scss-solutions` | Its utility classes and mixins |
+| `nunit` | the `.csproj` references `NUnit` (with `testing`) | Fixtures, the constraint model, `ShouldEqual`, `Data` / `Source` rows, the in-memory API host, parallel fixtures |
 | `toolkit-release` | (by description) the repository has a root `release.json` for the toolkit `release/` tooling | Release-note sections, version bumps |
+| `work-items` | (by description) the project's `CLAUDE.md` says its work is tracked on Azure Boards, or the user names an `AB#` ticket | Finding the ticket, the `AB#<id>` commit footer and PR line |
+| `ef-migrations` | (by description) an EF Core migration is added, removed or reviewed | Squashing at 7 migrations while keeping the oldest id |
 
 **Workflow** skills run only when the user types them:
 
 | Skill | What it does |
 |---|---|
-| `bpr` | `/bpr [ticket]`: moves the session's work into a git worktree if it is not in one, commits, pushes and opens a GitHub PR. With a ticket (`/bpr 66`), every commit and the PR carry `AB#66`, which links them to the Azure Boards ticket. Then it deletes the worktree folder and the local branch; the remote branch and the PR stay. Type `/conventions:bpr` if another plugin also has a `bpr`. |
+| `bpr` | `/bpr [ticket]`: moves the session's work into a git worktree if it is not in one, commits, pushes and opens a GitHub PR. With a ticket (`/bpr 66`), every commit and the PR carry `AB#66` as `work-items` prescribes, which links them to the Azure Boards ticket. Then it deletes the worktree folder and the local branch; the remote branch and the PR stay. Type `/conventions:bpr` if another plugin also has a `bpr`. |
 
-`toolkit-release` is the one integration the hook does not gate: there is no package dependency to detect, so its
-description decides when Claude loads it.
+`toolkit-release`, `work-items` and `ef-migrations` are the integrations the hook does not gate: there is no package
+dependency to detect (and the hooks skip `Migrations/`), so their descriptions decide when Claude loads them. Neither
+do `testing` and `vitest` gate TypeScript: an npm dependency would require them for every `.ts` file of the project,
+not only its specs.
 
 Every rule has one owner. When a convention changes, edit the skill that owns it and nothing else. Integration
 skills build on core ones, framework skills on framework-free ones (`angular` on `typescript` and `html-scss`), and
@@ -108,7 +115,7 @@ ignore, since a tracked migration or generated file in the main checkout is stil
 | Event | Script | What it does |
 |---|---|---|
 | PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit` | `Invoke-WorktreeGuard.ps1` | Blocks an edit of a file in a repository's main checkout and tells Claude to call `EnterWorktree` (or `git worktree add`) and retry inside the worktree. Files in a linked worktree, files git ignores and files outside any repository pass. Edits made through shell commands are not caught. |
-| PreToolUse `Edit\|Write\|MultiEdit` | `Invoke-SkillGate.ps1` | Blocks the edit until the skills that own the file are loaded, and names the `Skill` calls to make. `RequiredSkills.psd1` maps extensions to core skills (`.cs` → code-design + dotnet, `.ts` → code-design + typescript, `.html`/`.scss`/`.css` → code-design + html-scss, `.ps1`/`.psm1`/`.psd1`/`.yml`/`.yaml` → code-design). It adds `angular` from `@angular/core` 20 and the integration skills above when the project depends on them. Tracked per session and per subagent. |
+| PreToolUse `Edit\|Write\|MultiEdit` | `Invoke-SkillGate.ps1` | Blocks the edit until the skills that own the file are loaded, and names the `Skill` calls to make. `RequiredSkills.psd1` maps extensions to core skills (`.cs` → code-design + dotnet, `.ts` → code-design + typescript, `.html`/`.scss`/`.css` → code-design + html-scss, `.ps1`/`.psm1`/`.psd1`/`.yml`/`.yaml` → code-design). It adds `angular` from `@angular/core` 20, `testing` + `nunit` from `NUnit`, and the integration skills above when the project depends on them. Tracked per session and per subagent. |
 | PostToolUse `Skill`, UserPromptExpansion | `Invoke-SkillGate.ps1` | Records a loaded `conventions:<skill>`, from the Skill tool or a `/conventions:<skill>` command. |
 | PostToolUse `Edit\|Write\|MultiEdit` | `Invoke-BannedPatternGuard.ps1` | Checks only the text just written against `BannedPatterns.psd1` and the project's rules. Findings go back to Claude (exit 2) naming the owning skill; the edit is kept. Angular rules apply only in projects on `@angular/core` 20+. |
 | PostToolUse `Edit\|Write\|MultiEdit` | `Invoke-DotnetFormat.ps1` | Runs `dotnet format whitespace` on an edited `.cs` file when the project root has an `.editorconfig`, and tells Claude to re-read the file if it changed. |

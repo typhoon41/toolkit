@@ -10,6 +10,7 @@ or optional style profiles: a project that needs an exception declares it in its
 |---|---|
 | Any language (names, files, control flow, models) | `skills/code-design` |
 | A language, framework or platform (C#/.NET, TypeScript, Angular, HTML/SCSS) | That technology's core skill |
+| Any test, in any stack | `skills/testing`; framework specifics in `nunit` / `vitest` |
 | One library or tool (Gmf, scss-solutions, the toolkit release tooling) | Its integration skill, never a core skill |
 | One repository (component names, folder paths) | That repository's `CLAUDE.md`, not this plugin |
 
