@@ -41,10 +41,10 @@ are in the `nunit` and `vitest` skills.
 
 ## Names
 
-- Say what the behavior does in **4-5 words** (6-7 at most), in the language's naming style, without `Should`, `Test`
-  or `When_` prefixes and without underscores: `RejectEmptyCart`, `KeepStoredName`, `ThrowForInvalidData`. A
-  framework that discovers tests by name (pytest's `test_` functions and `Test` classes) keeps the prefix it needs,
-  in its own naming style; the rest of the rule still applies.
+- Say what the behavior does in **4-5 words** (6-7 at most), in the language's naming style (`RejectEmptyCart` in C#,
+  `reject_empty_cart` in Python), without `Should`, `Test` or `When_` prefixes and without underscore-separated
+  sections (`Method_Scenario_Result`). A framework that discovers tests by name keeps the prefix it needs: pytest's
+  `test_reject_empty_cart`.
 - **Don't repeat the context**: a test in a fixture or `describe` about orders doesn't say "Order".
 - **No ticket or rule ids**: they carry no domain meaning. Rules link to their tests in one document of the project;
   renaming a test updates it in the same change.
