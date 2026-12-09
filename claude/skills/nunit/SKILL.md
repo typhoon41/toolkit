@@ -20,11 +20,10 @@ The `testing` skill sets the shape of every test; this skill adds how NUnit expr
 
 When the tests host an ASP.NET Core API in process:
 
-- **One host per fixture.** Each host owns everything it writes: its own in-memory database name, mail pickup folder
-  and log file, so parallel fixtures never share state.
-- The host runs in a dedicated test environment whose settings file in the test project holds fake values only.
-  Production-only edges stay off there; mail and published events go through recording decorators the tests read
-  back.
+- **One host per fixture.** Each host owns everything it writes: its own database (a unique in-memory database name,
+  or its own disposable real one), mail pickup folder and log file, so parallel fixtures never share state.
+- The host gets fake settings only (from a test environment, the factory's configuration overrides, or both).
+  Production-only edges stay off; mail and published events go through recording decorators the tests read back.
 - Under VSTest the entry assembly is `testhost`: an API that loads `<entry assembly>.xml` (Swagger XML comments)
   needs the test project to copy the API's documentation file to `testhost.xml` after each build.
 
