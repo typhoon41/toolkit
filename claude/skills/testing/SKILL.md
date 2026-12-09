@@ -65,9 +65,9 @@ Remove duplication in this order, and always search before adding a step:
 
 - **Builders** produce valid objects by default; a test states only the values that matter to it. Build invalid input
   directly.
-- **Code books**: one static class per domain concept (`Currency`, `Language`, `OrderStatus`) whose members are named for
-  their meaning (`Euro`, `English`, `Shipped`), never for the test that first needed them. Members are
-  constants or expression-bodied, returning a fresh object on every access: never cache a mutable object in a static
+- **Code books**: one static class per domain concept (`Currency`, `Language`, `OrderStatus`) whose members are named
+  for their meaning (`Euro`, `English`, `Shipped`), never for the test that first needed them. Members are constants or
+  expression-bodied, returning a fresh object on every access: never cache a mutable object in a static
   field. Promotion: inline while one test needs it, a test-file member when that file reuses it, a code book once a
   second file needs it.
 - **Sources** hold data only, no assertion logic, and are computed without depending on setup that runs later.
