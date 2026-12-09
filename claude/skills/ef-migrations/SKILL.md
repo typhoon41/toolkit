@@ -16,13 +16,18 @@ another limit.
 1. **Stop and ask the user** to confirm that every environment (local, test, production, ...) has applied the latest
    migration. Never squash without that answer: a database that is behind silently skips everything folded into the
    merged migration.
-2. Note the **oldest** migration id (`<timestamp>_<Name>`). Delete every migration file and the
+2. **Squash the model the latest migration describes, nothing newer.** `dotnet ef migrations
+   has-pending-model-changes` must report none before you start. If the model already holds the change that prompted
+   the new migration, set that change aside (stash or revert it) first: folded into the oldest id, every existing
+   database would treat it as applied and never run it.
+3. Note the **oldest** migration id (`<timestamp>_<Name>`). Delete every migration file and the
    `<Context>ModelSnapshot.cs`, then build so the old migrations leave the assembly.
-3. `dotnet ef migrations add InitialCreate`, with the `--project` and `--startup-project` the project's `CLAUDE.md`
+4. `dotnet ef migrations add InitialCreate`, with the `--project` and `--startup-project` the project's `CLAUDE.md`
    documents, plus `--context` and `--output-dir` when the project has several contexts or a custom folder.
-4. Rename the two generated files and the `[Migration("...")]` attribute to the oldest id. Every existing database
+5. Rename the two generated files and the `[Migration("...")]` attribute to the oldest id. Every existing database
    already has it in `__EFMigrationsHistory`, so the deploy finds nothing pending.
-5. Verify the new snapshot equals the old one, and `dotnet ef migrations has-pending-model-changes` reports none.
+6. Verify the new snapshot equals the old one, and `has-pending-model-changes` again reports none.
+7. Restore the set-aside change and add its migration as usual, as the second one after the merged migration.
 
 Data SQL in the old migrations that only reshaped existing rows is dropped: it has already run everywhere. Reference
 or seed data a freshly created database still needs moves into the merged migration (`HasData` or `migrationBuilder`
