@@ -33,9 +33,9 @@ fix(orders): keep the discount when editing an order
 AB#<id>
 ```
 
-Every commit on a linked branch carries the footer, docs and chore commits included, so each commit stays linked on
-its own after a rebase, cherry-pick or squash. A commit already pushed without it stays as it is; rewriting pushed history is the
-user's call.
+Every commit on a linked branch carries the footer, docs and chore commits included, so each commit stays linked when
+it is rebased or cherry-picked, and a squash commit that keeps the messages keeps the link. A commit already pushed
+without it stays as it is; rewriting pushed history is the user's call.
 
 ## Pull requests
 
