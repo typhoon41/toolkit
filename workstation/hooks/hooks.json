@@ -1,0 +1,28 @@
+{
+  "description": "Workstation hooks: bring ~/.claude up to date with the shipped profile at session start, refuse Claude attribution in commits and PRs.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -File \"${CLAUDE_PLUGIN_ROOT}/hooks/Invoke-ProfileSync.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -File \"${CLAUDE_PLUGIN_ROOT}/hooks/Invoke-AttributionGuard.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

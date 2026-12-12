@@ -17,6 +17,12 @@ Shared tooling consumed by other projects, one folder per tool:
   toolkit PR; when none must, the toolkit PR says so instead.
 - `claude/` — the `conventions` Claude Code plugin, published by the root `.claude-plugin/marketplace.json`
   (marketplace `toolkit`). See "Claude plugin (`claude/`)" below.
+- `workstation/` — the optional `workstation` plugin from the same marketplace, enabled at user scope: it syncs a
+  personal `CLAUDE.md` and status line from `workstation/profile/` into `~/.claude` (merge or replace, the plugin's
+  `mode` option), and adds `/workstation:codex-review`, `/workstation:sync` and an attribution guard. It follows
+  the `claude/` layout and rules (hooks importing one module, one function per file, Pester tests);
+  `workstation/README.md` has the details. Releasing: bump `version` in `workstation/.claude-plugin/plugin.json`
+  and in its marketplace entry together.
 
 ## Commands
 

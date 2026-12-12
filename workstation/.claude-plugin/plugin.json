@@ -1,0 +1,21 @@
+{
+  "name": "workstation",
+  "displayName": "Toolkit Workstation",
+  "description": "A personal Claude Code setup carried to every machine: global CLAUDE.md instructions (commit messages, Codex reviews), a status line with Claude and Codex usage, /workstation:codex-review that sends Codex a pre-filtered diff, and a guard that refuses Claude attribution in commits and PRs. Each session start brings ~/.claude up to date, merging with what the machine has or replacing it, as chosen when the plugin is enabled.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Nikola Dragićević"
+  },
+  "repository": "https://github.com/typhoon41/toolkit",
+  "homepage": "https://github.com/typhoon41/toolkit/tree/main/workstation",
+  "keywords": ["claude-md", "statusline", "codex", "code-review", "attribution", "hooks"],
+  "userConfig": {
+    "mode": {
+      "type": "string",
+      "title": "Sync mode",
+      "description": "How a newer shipped CLAUDE.md or status line script reaches ~/.claude. merge: Claude offers /workstation:sync, which merges it with this machine's copy (duplicates dropped, overlapping rules joined, new sections added). replace: the session start overwrites this machine's copy, keeping a .bak file.",
+      "default": "merge",
+      "options": ["merge", "replace"]
+    }
+  }
+}

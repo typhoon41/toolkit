@@ -17,13 +17,21 @@ jobs:
         fetchDepth: 1
 
       - pwsh: |
-          $plugin = (Get-Content claude/.claude-plugin/plugin.json -Raw | ConvertFrom-Json).version
-          $listed = ((Get-Content .claude-plugin/marketplace.json -Raw | ConvertFrom-Json).plugins | Where-Object name -eq 'conventions').version
-          if ($listed -ne $plugin) {
-            Write-Host "##vso[task.logissue type=error].claude-plugin/marketplace.json lists $listed, claude/.claude-plugin/plugin.json has $plugin."
+          $marketplace = (Get-Content .claude-plugin/marketplace.json -Raw | ConvertFrom-Json).plugins
+          $mismatch = $false
+          foreach ($entry in $marketplace) {
+            $manifest = Join-Path $entry.source '.claude-plugin/plugin.json'
+            $plugin = (Get-Content $manifest -Raw | ConvertFrom-Json).version
+            if ($entry.version -ne $plugin) {
+              Write-Host "##vso[task.logissue type=error].claude-plugin/marketplace.json lists $($entry.name) $($entry.version), $manifest has $plugin."
+              $mismatch = $true
+            }
+          }
+          if ($mismatch) {
             exit 1
           }
-          Write-Host "##vso[task.setvariable variable=Number;isOutput=true]$plugin"
+          $conventions = ($marketplace | Where-Object name -eq 'conventions').version
+          Write-Host "##vso[task.setvariable variable=Number;isOutput=true]$conventions"
         name: Plugin
         displayName: Read plugin version
 
@@ -87,6 +95,23 @@ jobs:
         displayName: Test Claude plugin hooks
         workingDirectory: claude
 
+      - pwsh: |
+          $issues = @(Invoke-ScriptAnalyzer -Path ./hooks -Recurse -Settings ../release/PSScriptAnalyzerSettings.psd1)
+          $issues | Format-Table ScriptName, Line, RuleName, Message -Wrap | Out-String -Width 200 | Write-Host
+          if ($issues.Count -gt 0) { exit 1 }
+        displayName: Analyze workstation plugin hooks
+        workingDirectory: workstation
+
+      - pwsh: |
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = './tests'
+          $configuration.Run.Exit = $true
+          $configuration.TestResult.Enabled = $true
+          $configuration.TestResult.OutputPath = "$env:AGENT_TEMPDIRECTORY/workstation-tests.xml"
+          Invoke-Pester -Configuration $configuration
+        displayName: Test workstation plugin hooks
+        workingDirectory: workstation
+
       - task: PublishTestResults@2
         condition: always()
         inputs:
@@ -94,3 +119,4 @@ jobs:
           testResultsFiles: |
             $(Agent.TempDirectory)/release-tests.xml
             $(Agent.TempDirectory)/claude-tests.xml
+            $(Agent.TempDirectory)/workstation-tests.xml
