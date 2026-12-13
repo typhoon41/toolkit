@@ -46,9 +46,9 @@ the `codex exec` command line for a branch review; run the script.
    `--dry-run`. Reviews from different sessions and repositories queue up by themselves: the script runs one
    at a time and waits up to 30 minutes for its turn.
 
-5. **Read the result.** The script prints the report, the number of model calls and the 5-hour window
-   percentage; relay the usage line together with the findings.
-   - Exit code 5: not started, either because the 5-hour window has too little headroom (a first review
+5. **Read the result.** The script prints the report, the number of model calls and the usage window
+   percentage (5-hour, weekly or monthly, whichever the plan reports); relay the usage line together with the findings.
+   - Exit code 5: not started, either because the 5-hour window has too little headroom (only plans with one are gated; a first review
      starts only at 55% used or below, a re-review at 85%) or another review kept running. Nothing was
      spent. Tell the user the reset time the script printed; pass `--ignore-budget` only when they ask.
    - Exit code 4: Codex produced no report (usage limit reached mid-run, or a broken sandbox). Report the

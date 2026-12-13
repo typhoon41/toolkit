@@ -18,16 +18,17 @@ Builds a filtered diff of the current branch, wraps it in a review prompt and pi
   --out <file>       Log file (default: .scratch/ when gitignored, else inside the git directory)
   --max-kb <n>       Refuse to send a prompt larger than this (default 400)
   --dry-run          Build the prompt and print the statistics, do not call Codex
-  --ignore-budget    Start even when the 5h usage window has little headroom left
+  --ignore-budget    Start even when the 5-hour usage window has little headroom left
   --wait-minutes <n> How long to wait for another running review to finish (default 30)
   -C <dir>           Run as if started in <dir>
 
 Environment: CODEX_REVIEW_MODEL (default: the first of gpt-6.2-astra, gpt-6-luna that
              ~/.codex/models_cache.json offers this account), CODEX_REVIEW_EFFORT (default xhigh)
              CODEX_REVIEW_MAX_USED_FIRST (default 55), CODEX_REVIEW_MAX_USED_REREVIEW (default 85):
-             highest 5h window percentage at which a first review / re-review may still start
+             highest 5-hour window percentage at which a first review / re-review may still start
+             (plans without a 5-hour window, such as the free plan's 30-day one, are not gated)
 Exit codes: 2 usage, 3 prompt too large or empty diff, 4 Codex produced no report,
-            5 not started (no headroom in the 5h window, or another review kept running)
+            5 not started (no headroom in the 5-hour window, or another review kept running)
 EOF
 }
 
@@ -233,31 +234,49 @@ echo "$included_files" | while IFS= read -r path; do
 done | sort -k1,1nr | head -6
 echo "Prompt file: $prompt_file"
 
+# Prints "<used percent> <reset epoch> <window minutes>" for the primary window, "unknown 0 0" without data.
 window_status() {
-  local session_file match used resets now highest_used=-1 highest_resets=0
+  local session_file match used resets minutes now highest_used=-1 highest_resets=0 highest_minutes=0
   now="$(date +%s)"
   while IFS= read -r session_file; do
     match="$(grep -oE '"primary": *\{"used_percent": *[0-9.]+, *"window_minutes": *[0-9]+, *"resets_at": *[0-9]+' "$session_file" | tail -1 || true)"
     [ -z "$match" ] && continue
     used="$(echo "$match" | grep -oE 'used_percent": *[0-9.]+' | grep -oE '[0-9.]+$')"
     resets="$(echo "$match" | grep -oE '[0-9]+$')"
+    minutes="$(echo "$match" | grep -oE 'window_minutes": *[0-9]+' | grep -oE '[0-9]+$')"
     [ "$highest_used" -lt 0 ] && highest_used=0
     if [ "$resets" -gt "$now" ] && [ "${used%.*}" -ge "$highest_used" ]; then
       highest_used="${used%.*}"
       highest_resets="$resets"
+      highest_minutes="$minutes"
     fi
   done < <(ls -t "$HOME"/.codex/sessions/*/*/*/rollout-*.jsonl 2>/dev/null | head -12)
-  if [ "$highest_used" -lt 0 ]; then echo "unknown 0"; else echo "$highest_used $highest_resets"; fi
+  if [ "$highest_used" -lt 0 ]; then echo "unknown 0 0"; else echo "$highest_used $highest_resets $highest_minutes"; fi
+}
+
+# Plans differ: most report a 5-hour primary window, the free plan a single 30-day one.
+window_label() {
+  if [ "$1" -eq 0 ]; then echo "usage window"
+  elif [ "$1" -le 360 ]; then echo "5h window"
+  elif [ "$1" -ge 40000 ]; then echo "monthly window"
+  else echo "weekly window"; fi
+}
+
+# Only a 5-hour window can run out in the middle of a review and refill soon after; gating a longer one would
+# block reviews for days.
+window_gates_reviews() {
+  [ "$1" -gt 0 ] && [ "$1" -le 360 ]
 }
 
 describe_window() {
   if [ "$1" = unknown ]; then echo "unknown"
   elif [ "$2" -eq 0 ]; then echo "${1}% used"
+  elif [ "$2" -gt $(( $(date +%s) + 86400 )) ]; then echo "${1}% used, resets on $(date -d "@$2" '+%d.%m. %H:%M')"
   else echo "${1}% used, resets at $(date -d "@$2" +%H:%M)"; fi
 }
 
-read -r used_percent resets_at <<< "$(window_status)"
-echo "5h window: $(describe_window "$used_percent" "$resets_at")"
+read -r used_percent resets_at window_minutes <<< "$(window_status)"
+echo "Codex:     $(window_label "$window_minutes") $(describe_window "$used_percent" "$resets_at")"
 
 if [ "$prompt_bytes" -gt $((max_kilobytes * 1024)) ]; then
   echo "Prompt exceeds ${max_kilobytes} KB. Add --exclude for mechanical files, or raise --max-kb to send it anyway." >&2
@@ -288,10 +307,11 @@ done
 echo $$ > "$lock_directory/pid"
 trap 'rm -rf "$lock_directory"' EXIT
 
-read -r used_percent resets_at <<< "$(window_status)"
+read -r used_percent resets_at window_minutes <<< "$(window_status)"
 if [ -n "$since" ]; then allowed_percent="$max_used_rereview"; else allowed_percent="$max_used_first"; fi
-if [ "$ignore_budget" -eq 0 ] && [ "$used_percent" != unknown ] && [ "$used_percent" -gt "$allowed_percent" ]; then
-  echo "Not started: the 5h Codex window is at $(describe_window "$used_percent" "$resets_at"); this review starts only at ${allowed_percent}% or below, so it cannot run out halfway. Run it again after the reset, or pass --ignore-budget." >&2
+if [ "$ignore_budget" -eq 0 ] && [ "$used_percent" != unknown ] && window_gates_reviews "$window_minutes" &&
+  [ "$used_percent" -gt "$allowed_percent" ]; then
+  echo "Not started: the 5-hour Codex window is at $(describe_window "$used_percent" "$resets_at"); this review starts only at ${allowed_percent}% or below, so it cannot run out halfway. Run it again after the reset, or pass --ignore-budget." >&2
   exit 5
 fi
 
@@ -316,8 +336,9 @@ if [ -n "$session_id" ]; then
   session_file="$(ls "$HOME"/.codex/sessions/*/*/*/rollout-*"$session_id".jsonl 2>/dev/null | head -1 || true)"
   if [ -n "$session_file" ]; then
     window_percent="$(grep -oE '"primary": *\{"used_percent": *[0-9.]+' "$session_file" | tail -1 | grep -oE '[0-9.]+$' || true)"
+    window_minutes="$(grep -oE '"primary": *\{"used_percent": *[0-9.]+, *"window_minutes": *[0-9]+' "$session_file" | tail -1 | grep -oE '[0-9]+$' || echo 0)"
     model_calls="$(grep -c '"type": *"token_count"' "$session_file" || true)"
-    echo "Usage:     $model_calls model calls, 5h window now at ${window_percent:-?}%"
+    echo "Usage:     $model_calls model calls, $(window_label "${window_minutes:-0}") now at ${window_percent:-?}%"
   fi
 fi
 echo "Log:       $log_file"

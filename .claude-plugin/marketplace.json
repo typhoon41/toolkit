@@ -16,7 +16,7 @@
     {
       "name": "workstation",
       "description": "A personal Claude Code setup carried to every machine: global CLAUDE.md instructions, a status line with Claude and Codex usage, /workstation:codex-review with a pre-filtered diff, and a guard against Claude attribution in commits. Optional, user scope: merges into or replaces the machine's ~/.claude.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source": "./workstation",
       "category": "productivity"
     }
