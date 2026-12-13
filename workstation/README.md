@@ -8,7 +8,7 @@ projects never enable it, so teammates' own `~/.claude` stays untouched.
 |---|---|---|
 | `profile/CLAUDE.md` | Global instructions: Conventional Commits with no Claude attribution, and how to run Codex reviews | Synced into `~/.claude/CLAUDE.md` |
 | `profile/statusline-command.ps1` | Status line: branch, context, Claude daily/weekly usage, Codex model and usage windows with reset times, version | Synced into `~/.claude/`; `statusLine` in `settings.json` points at it |
-| `/workstation:codex-review` | Codex review or re-review of the current branch from a pre-filtered diff, with model and effort pinned and a 5-hour budget gate | Runs from the plugin |
+| `/workstation:codex-review` | Codex review or re-review of the current branch from a pre-filtered diff, with model and effort pinned and a budget gate on plans with a 5-hour window | Runs from the plugin |
 | `/workstation:sync` | Merges a newer shipped `CLAUDE.md` or status line into the machine's copy | Runs from the plugin |
 | Attribution guard | Refuses a Bash or PowerShell command that would add Claude attribution to a commit or PR | Plugin hook |
 

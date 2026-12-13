@@ -2,7 +2,7 @@
   "name": "workstation",
   "displayName": "Toolkit Workstation",
   "description": "A personal Claude Code setup carried to every machine: global CLAUDE.md instructions (commit messages, Codex reviews), a status line with Claude and Codex usage, /workstation:codex-review that sends Codex a pre-filtered diff, and a guard that refuses Claude attribution in commits and PRs. Each session start brings ~/.claude up to date, merging with what the machine has or replacing it, as chosen when the plugin is enabled.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "Nikola Dragićević"
   },
