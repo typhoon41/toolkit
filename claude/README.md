@@ -6,6 +6,7 @@ want firm rules applied every time. The conventions are skills, backed by hooks 
 
 - keep Claude's edits out of a repository's main checkout, so work happens in a git worktree,
 - load the skills that own a file before Claude edits it,
+- keep source files from being written through shell commands, which would skip those checks,
 - flag banned patterns in what Claude just wrote,
 - format C# whitespace.
 
@@ -114,8 +115,9 @@ ignore, since a tracked migration or generated file in the main checkout is stil
 
 | Event | Script | What it does |
 |---|---|---|
-| PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit` | `Invoke-WorktreeGuard.ps1` | Blocks an edit of a file in a repository's main checkout and tells Claude to call `EnterWorktree` (or `git worktree add`) and retry inside the worktree. Files in a linked worktree, files git ignores and files outside any repository pass. Edits made through shell commands are not caught. |
+| PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit` | `Invoke-WorktreeGuard.ps1` | Blocks an edit of a file in a repository's main checkout and tells Claude to call `EnterWorktree` (or `git worktree add`) and retry inside the worktree. Files in a linked worktree, files git ignores and files outside any repository pass. Edits made through shell commands are not caught here; the shell write guard keeps source writes out of the shell. |
 | PreToolUse `Edit\|Write\|MultiEdit` | `Invoke-SkillGate.ps1` | Blocks the edit until the skills that own the file are loaded, and names the `Skill` calls to make. `RequiredSkills.psd1` maps extensions to core skills (`.cs` → code-design + dotnet, `.ts` → code-design + typescript, `.html`/`.scss`/`.css` → code-design + html-scss, `.ps1`/`.psm1`/`.psd1`/`.yml`/`.yaml` → code-design). It adds `angular` from `@angular/core` 20, `testing` + `nunit` from `NUnit`, and the integration skills above when the project depends on them. Tracked per session and per subagent. |
+| PreToolUse `Bash\|PowerShell` | `Invoke-ShellWriteGuard.ps1` | Blocks a command that writes a file of an extension the skill gate covers (the extensions above and the project's `requiredSkills`), because the gate, the banned-pattern guard and formatting run only on `Edit`/`Write`/`MultiEdit`. It catches redirections and `tee`, `sed -i` / `perl -i`, and scripts or cmdlets that write files (Python `open(..., 'w')`, `write_text`, Node `writeFile`, .NET `WriteAll*`, `Set-Content`, `Add-Content`, `Out-File`). A script run from its own file is not seen. Reading, building, testing and git pass. |
 | PostToolUse `Skill`, UserPromptExpansion | `Invoke-SkillGate.ps1` | Records a loaded `conventions:<skill>`, from the Skill tool or a `/conventions:<skill>` command. |
 | PostToolUse `Edit\|Write\|MultiEdit` | `Invoke-BannedPatternGuard.ps1` | Checks only the text just written against `BannedPatterns.psd1` and the project's rules. Findings go back to Claude (exit 2) naming the owning skill; the edit is kept. Angular rules apply only in projects on `@angular/core` 20+. |
 | PostToolUse `Edit\|Write\|MultiEdit` | `Invoke-DotnetFormat.ps1` | Runs `dotnet format whitespace` on an edited `.cs` file when the project root has an `.editorconfig`, and tells Claude to re-read the file if it changed. |
@@ -142,7 +144,7 @@ repository root:
 
 ```json
 {
-  "hooks": { "worktreeGuard": true, "skillGate": true, "bannedPatternGuard": true, "dotnetFormat": false },
+  "hooks": { "worktreeGuard": true, "skillGate": true, "shellWriteGuard": true, "bannedPatternGuard": true, "dotnetFormat": false },
   "disabledRules": ["css-grid"],
   "rules": [
     { "id": "no-console", "extensions": [".ts"], "pattern": "console\\.log", "message": "use the logger", "skill": "logging" }

@@ -1,5 +1,5 @@
 {
-  "description": "Convention hooks: keep edits out of a repository's main checkout, require the owning skills before an edit, flag banned patterns after it (warn only).",
+  "description": "Convention hooks: keep edits out of a repository's main checkout, require the owning skills before an edit, keep source writes out of the shell, flag banned patterns after an edit (warn only).",
   "hooks": {
     "PreToolUse": [
       {
@@ -20,6 +20,17 @@
             "type": "command",
             "command": "pwsh -NoProfile -NonInteractive -File \"${CLAUDE_PLUGIN_ROOT}/hooks/Invoke-SkillGate.ps1\"",
             "statusMessage": "Checking convention skills...",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -File \"${CLAUDE_PLUGIN_ROOT}/hooks/Invoke-ShellWriteGuard.ps1\"",
+            "statusMessage": "Checking for shell writes to source files...",
             "timeout": 30
           }
         ]
