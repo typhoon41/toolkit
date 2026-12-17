@@ -138,7 +138,10 @@ missing environment on its first deployment without any checks, so that release 
 Approvals and checks:
 - **Approvals**: the reviewer. Untick *Allow approvers to approve their own runs* when a second person reviews;
   a sole maintainer keeps it allowed, otherwise nobody can approve the run they started by merging.
-- **Branch control**: `refs/heads/main`.
+- **Branch control**: `refs/heads/main`. With *Verify branch protection* ticked, the check verifies every repository
+  the run consumes, this toolkit included: a run fails it while the toolkit repository's `main` is unprotected
+  (`Verifying branch for toolkit ... Protection status: False`). Keep the toolkit's `main` under a ruleset (§5),
+  in a fork too.
 - **Exclusive lock** (`package-release.yml`'s Release stage sets `lockBehavior: sequential` to go with it).
 - Pipeline permissions: this pipeline only.
 
@@ -150,8 +153,10 @@ builds of forks* off, and require a team member's comment before building fork P
 
 ## 5. GitHub
 
-- **Branch ruleset for `main`**: require a PR with 1 approval (dismiss stale approvals), require the
-  pipeline's status check, no bypass, block force pushes and deletions.
+- **Branch ruleset for `main`**, in the project repository and in the toolkit repository (the environment's
+  Branch control check needs both protected, §4): require a PR with 1 approval (dismiss stale approvals), require
+  the pipeline's status check, no bypass, block force pushes and deletions. A sole maintainer requires 0 approvals:
+  GitHub doesn't let authors approve their own PRs.
 - **Merging** (*Settings → General → Pull Requests*): allow **squash merging only**, with *Pull request title*
   as the commit title and *Commit messages* as its body, and *Automatically delete head branches*. Each PR then
   lands on `main` as one commit titled like `fix(scope): description (#12)`, which also names the pipeline run;
