@@ -30,6 +30,9 @@ are in the `nunit` and `vitest` skills.
   statement.
 - **Exactly one assertion.** Several assertions, or a multiple-assert scope, are an antipattern. Gather everything the
   behavior affects into one outcome object, build the expected outcome, and compare the two once as whole objects.
+- **Behavior, not implementation.** Assert what a caller or collaborator can observe, never internal state or the steps
+  taken to get there. Verify a call to a collaborator only when making that call is the behavior (an order is saved, a
+  mail is sent), not when it merely fetched something the result already shows.
 - **A few to several lines.** A longer test hides setup: apply the duplication ladder.
 - **No logic choosing the expectation or the act**: no `if`, ternary, `switch` or `??`. Different cases are rows of one
   parameterized test carrying their expected value.
