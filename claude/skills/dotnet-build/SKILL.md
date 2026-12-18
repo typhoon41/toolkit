@@ -13,8 +13,9 @@ time it adopts them, and later it applies only what changed in the template. Kee
 ## 1. Compare
 
 Read the template, then the repository's `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props`,
-`.editorconfig`, every `.csproj`, the `GlobalUsings.cs` files and the pipeline's restore, build and test steps. If nothing
-differs, say so and stop.
+`.editorconfig`, every `.csproj`, the `GlobalUsings.cs` files and the pipeline's restore, build and test steps. Search the
+subfolders too: MSBuild stops at the nearest `Directory.Build.props`, `.targets` and `Directory.Packages.props`, and a
+nested `.editorconfig` overrides the root one. If nothing differs, say so and stop.
 
 ## 2. Merge
 
@@ -28,8 +29,13 @@ differs, say so and stop.
 - **Repository values**: `TargetFramework`, `Product`, `Authors`, `RepositoryUrl`, `CopyrightHolder`, `CopyrightStartYear`,
   and any setting the template doesn't know, such as `RuntimeIdentifier`. Replace every placeholder of the template.
   `<Version>` stays where the release tooling reads it.
-- **A setting that contradicts the template** (an analyzer switched off, a lowered severity, a `NoWarn`) is listed for the
-  user with its reason, if one is written down, and the user decides. Never drop or keep one silently.
+- **A nested build file** that still has settings of its own imports the one above it as its first line; one left empty is
+  deleted. The same import works for `.targets` and `Directory.Packages.props`, with the file name changed:
+  `<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />`.
+- **A setting that contradicts the template** is listed for the user with its reason, if one is written down, and the user
+  decides. Never drop or keep one silently. The guard in the targets file cannot see all of them, so search for `NoWarn`,
+  `#pragma warning disable`, lowered severities in any `.editorconfig` or `.globalconfig`, and
+  `ImportDirectoryBuildProps` / `ImportDirectoryBuildTargets` set to `false`.
 - **Remove the copies** the shared files replace: properties and test packages in `.csproj` files, `Using` items and
   `GlobalUsings.cs` lines, and the description of these settings in `AGENTS.md` / `CLAUDE.md`, which names this
   command instead.

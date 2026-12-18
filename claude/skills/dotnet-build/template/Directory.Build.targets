@@ -28,6 +28,9 @@
     <Error Condition="'$(AnalysisMode)' != 'All' or '$(AnalysisModeSecurity)' != 'All' or '$(AnalysisModeStyle)' != 'All' or '$(AnalysisLevelSuffix)' != ''"
            Text="$(MSBuildProjectName) lowers the analysis modes (AnalysisMode, AnalysisModeSecurity, AnalysisModeStyle or a compound AnalysisLevel). Remove the override and fix the diagnostics."
            ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'$(EffectiveAnalysisLevel)' == '' or $([MSBuild]::VersionLessThan('$(EffectiveAnalysisLevel)', '$(TargetFrameworkVersion)'))"
+           Text="$(MSBuildProjectName) pins AnalysisLevel below its target framework. Remove the override and fix the diagnostics."
+           ContinueOnError="ErrorAndContinue" />
     <Error Condition="'$(EnforceCodeStyleInBuild)' != 'true'"
            Text="$(MSBuildProjectName) switches off EnforceCodeStyleInBuild. Remove the override and fix the diagnostics."
            ContinueOnError="ErrorAndContinue" />
