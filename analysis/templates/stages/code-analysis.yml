@@ -49,6 +49,9 @@ parameters:
   - name: toolkitRepository
     type: string
     default: toolkit
+  - name: toolkitPath              # Azure names the folder after the repository: change it for a renamed fork
+    type: string
+    default: $(Build.SourcesDirectory)/toolkit
 
 stages:
   - stage: AnalysisGate
@@ -63,7 +66,7 @@ stages:
               toolkitRepository: ${{ parameters.toolkitRepository }}
 
           - pwsh: |
-              & "$(Build.SourcesDirectory)/toolkit/analysis/scripts/Test-CodeChange.ps1" `
+              & "$env:TOOLKIT_PATH/analysis/scripts/Test-CodeChange.ps1" `
                 -Days ([int]$env:WINDOW_DAYS) `
                 -Path $env:CHANGE_PATHS
             name: Gate
@@ -71,6 +74,7 @@ stages:
             condition: eq(variables['Build.CronSchedule.DisplayName'], '${{ parameters.weeklyScheduleName }}')
             workingDirectory: $(System.DefaultWorkingDirectory)
             env:
+              TOOLKIT_PATH: ${{ parameters.toolkitPath }}
               WINDOW_DAYS: ${{ parameters.weeklyWindowDays }}
               CHANGE_PATHS: ${{ join(';', parameters.changePaths) }}
 
@@ -103,4 +107,5 @@ stages:
           variableGroup: ${{ parameters.variableGroup }}
           blockingTools: ${{ parameters.blockingTools }}
           sonarCloudProject: ${{ parameters.sonarCloud.projectKey }}
+          toolkitPath: ${{ parameters.toolkitPath }}
           toolkitRepository: ${{ parameters.toolkitRepository }}

@@ -1,7 +1,7 @@
 # Builds and tests with coverage (Code Coverage tab) and, with sonarCloud set, analyses in SonarQube Cloud.
-# .NET: coverlet.collector in the test projects. Node: node.coverageCommand writes lcov and cobertura reports
-# into node.coverageDirectory. In the dotnet scanner mode SonarQube Cloud sees only files inside MSBuild projects
-# (an .esproj counts); a front end outside them needs its own project in the cli mode.
+# .NET: coverlet.collector in the test projects. Node: tests run only through node.coverageCommand, which writes
+# lcov and cobertura reports into node.coverageDirectory. In the dotnet scanner mode SonarQube Cloud sees only
+# files inside MSBuild projects (an .esproj counts); a front end outside them needs its own project in the cli mode.
 
 parameters:
   - name: dotnet
@@ -82,6 +82,15 @@ jobs:
         - ${{ if parameters.node.coverageCommand }}:
           - pwsh: ${{ parameters.node.coverageCommand }}
             displayName: Test front end with coverage
+            workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+
+        - ${{ else }}:
+          - pwsh: |
+              $package = Get-Content -Path package.json -Raw | ConvertFrom-Json -AsHashtable
+              if ($package['scripts'] -and $package['scripts']['test']) {
+                Write-Host '##vso[task.logissue type=warning]The front-end tests did not run: package.json has a test script, but node.coverageCommand is not set.'
+              }
+            displayName: Check for skipped front-end tests
             workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
 
       - task: PublishCodeCoverageResults@2

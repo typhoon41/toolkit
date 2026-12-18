@@ -13,7 +13,7 @@ What a project passes decides what runs; there is no profile switch.
 
 | Tool (name in `skipTools` / `blockingTools`) | Runs when | Daily | Weekly | Results |
 |---|---|:-:|:-:|---|
-| Build, tests with coverage, SonarQube Cloud (`quality`) | `dotnet` or `node`; SonarQube Cloud with `sonarCloud` | ✓ | ✓ | Code Coverage tab, SonarQube Cloud |
+| Build, tests with coverage, SonarQube Cloud (`quality`) | `dotnet` or `node`; front-end tests only with `node.coverageCommand`; SonarQube Cloud with `sonarCloud` | ✓ | ✓ | Code Coverage tab, SonarQube Cloud |
 | JetBrains InspectCode, the free ReSharper CLI (`inspectcode`) | `dotnet` | ✓ | ✓ | code scanning, Scans tab |
 | Vulnerable and outdated NuGet packages (`dotnet-packages`) | `dotnet` | ✓ | ✓ | log, warning on the run |
 | `npm audit`, production dependencies, high and up (`npm-audit`) | `node` | ✓ | ✓ | log |
@@ -72,7 +72,7 @@ a private one gets one free job and 1,800 minutes a month, which the weekly muta
 | Parameter | Default | Meaning |
 |---|---|---|
 | `dotnet` | `{}` | `solution` (required to enable .NET tools), `version` (`10.x`), `testProjects` (folders; tests with coverage and mutation testing; default: the solution's tests, no mutation), `buildArguments`, `inspectCodeSolution` (another solution or filter for InspectCode), `mutationArguments` |
-| `node` | `{}` | `path` (folder with `package.json`; required to enable front-end tools), `version` (`22.x`), `coverageCommand` (writes `lcov.info` and `cobertura-coverage.xml`), `coverageDirectory` (`coverage`, relative to `path`), `mutationCommand` |
+| `node` | `{}` | `path` (folder with `package.json`; required to enable front-end tools), `version` (`22.x`), `coverageCommand` (runs the front-end tests and writes `lcov.info` and `cobertura-coverage.xml`; without it they don't run, and the run warns if `package.json` has a `test` script), `coverageDirectory` (`coverage`, relative to `path`), `mutationCommand` |
 | `siteUrl` | `''` | Deployed site for the weekly ZAP baseline and Lighthouse CI |
 | `sonarCloud` | `{}` | `organization`, `projectKey` (enables it), `serviceConnection` (`SonarCloud`), `properties` (extra `key=value` lines) |
 | `githubCodeScanning` | `true` | Upload SARIF to GitHub code scanning |
@@ -85,6 +85,7 @@ a private one gets one free job and 1,800 minutes a month, which the weekly muta
 | `buildSteps` | `[]` | Steps every building job runs first (private feeds, code generation) |
 | `pool` | `vmImage: ubuntu-latest` | Pool of the jobs that build the project; the Linux-only tools always use `ubuntu-latest` |
 | `toolkitRepository` | `toolkit` | Alias of this repository under `resources.repositories` |
+| `toolkitPath` | `$(Build.SourcesDirectory)/toolkit` | Where this repository is checked out. Azure names the folder after the repository, not the alias, so set it only for a fork with another name |
 
 In the dotnet scanner mode SonarQube Cloud analyses only files inside MSBuild projects (an `.esproj` counts). A
 front end outside them is left out of that project.

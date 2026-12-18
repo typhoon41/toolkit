@@ -18,6 +18,9 @@ parameters:
   - name: toolkitRepository
     type: string
     default: toolkit
+  - name: toolkitPath
+    type: string
+    default: $(Build.SourcesDirectory)/toolkit
 
 jobs:
   - job: Report
@@ -59,13 +62,14 @@ jobs:
 
       - ${{ if parameters.githubCodeScanning }}:
         - pwsh: |
-            & "$(Build.SourcesDirectory)/toolkit/analysis/scripts/Publish-CodeScanningResult.ps1" `
+            & "$env:TOOLKIT_PATH/analysis/scripts/Publish-CodeScanningResult.ps1" `
               -Directory $env:SARIF_DIRECTORY `
               -Repository $env:BUILD_REPOSITORY_NAME `
               -CommitSha $env:BUILD_SOURCEVERSION `
               -Ref $env:BUILD_SOURCEBRANCH
           displayName: Upload to GitHub code scanning
           env:
+            TOOLKIT_PATH: ${{ parameters.toolkitPath }}
             SARIF_DIRECTORY: $(SarifDirectory)
             GITHUB_SARIF_TOKEN: $(GitHubSarifToken)
 
@@ -75,7 +79,7 @@ jobs:
         condition: and(succeededOrFailed(), eq(variables['HasSarif'], 'True'))
 
       - pwsh: |
-          & "$(Build.SourcesDirectory)/toolkit/analysis/scripts/New-AnalysisSummary.ps1" `
+          & "$env:TOOLKIT_PATH/analysis/scripts/New-AnalysisSummary.ps1" `
             -Directory $env:SARIF_DIRECTORY `
             -OutputPath (Join-Path $env:AGENT_TEMPDIRECTORY 'code-analysis.md') `
             -BlockingTools $env:BLOCKING_TOOLS `
@@ -85,6 +89,7 @@ jobs:
         displayName: Write the summary
         condition: succeededOrFailed()
         env:
+          TOOLKIT_PATH: ${{ parameters.toolkitPath }}
           SARIF_DIRECTORY: $(SarifDirectory)
           BLOCKING_TOOLS: ${{ join(';', parameters.blockingTools) }}
           JOB_RESULTS: $(AnalysisJobResults)
