@@ -85,7 +85,7 @@ it:
 |---|---|---|
 | `gmf-ecosystem` | the `.csproj` references `Gmf.DDD.Common`, `Gmf.Net.Core.Common` or `Gmf.Mail.Common` (package or project reference) | The Gmf types behind the `dotnet` rules: unit of work, events, conflicts, entities, Autofac, email |
 | `scss-solutions` | `package.json` depends on `@typhoon41/scss-solutions` | Its utility classes and mixins |
-| `nunit` | the `.csproj` references `NUnit` (with `testing`) | Fixtures, the constraint model, `ShouldEqual`, `Data` / `Source` rows, the in-memory API host, parallel fixtures |
+| `nunit` | the `.csproj` references `NUnit` (with `testing`) | Fixtures, FakeItEasy fakes, the constraint model, `ShouldEqual`, `Data` / `Source` rows, the in-memory API host, parallel fixtures |
 | `toolkit-release` | (by description) the repository has a root `release.json` for the toolkit `release/` tooling | Release-note sections, version bumps |
 | `work-items` | (by description) the project's `CLAUDE.md` says its work is tracked on Azure Boards, or the user names an `AB#` ticket | Finding the ticket, the `AB#<id>` commit footer and PR line |
 | `ef-migrations` | (by description) an EF Core migration is added, removed or reviewed | Squashing at 7 migrations while keeping the oldest id |
