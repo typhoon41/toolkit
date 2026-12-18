@@ -22,7 +22,9 @@ The `testing` skill sets the shape of every test; this skill adds how NUnit expr
 
 - **FakeItEasy fakes every collaborator**, delegates included (`A.Fake<ActionExecutionDelegate>()`). Never write a
   recording or stub class for what `A.Fake<T>()` gives in one line. A hand-written fake is only for what FakeItEasy
-  cannot reach, such as the protected `HttpMessageHandler.SendAsync`.
+  cannot reach, such as a sealed class or a non-virtual member.
+- **A protected member** is configured by name, for example on a faked `HttpMessageHandler`:
+  `A.CallTo(handler).Where(call => call.Method.Name == "SendAsync").WithReturnType<Task<HttpResponseMessage>>()`.
 - Configure only the answers the test depends on: `A.CallTo(() => orders.Find(Orders.Shipped)).Returns(order)`, with
   `A<T>._` for an argument that doesn't matter and `A<T>.That.Matches(...)` for one that does.
 - **A call that is itself the behavior** is the test's single assertion, with the expected count coming from the row
@@ -41,7 +43,8 @@ The `testing` skill sets the shape of every test; this skill adds how NUnit expr
   ```
 
 - **A call that is part of a larger outcome** is read from `Fake.GetCalls(fake)` into the outcome record and compared
-  with everything else by `ShouldEqual`, never asserted beside it.
+  with everything else by `ShouldEqual`, never asserted beside it. Only a call that is behavior belongs there, not one
+  that fetched something the outcome already shows.
 
 ## An in-memory API host
 
