@@ -1,0 +1,14 @@
+P:System.DateTime.Now;Inject TimeProvider
+P:System.DateTime.UtcNow;Inject TimeProvider
+P:System.DateTime.Today;Inject TimeProvider
+P:System.DateTimeOffset.Now;Inject TimeProvider
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider
+M:System.Threading.Thread.Sleep(System.Int32);Await Task.Delay with a TimeProvider and a CancellationToken
+M:System.Threading.Thread.Sleep(System.TimeSpan);Await Task.Delay with a TimeProvider and a CancellationToken
+M:System.Threading.Tasks.Task.Wait;Await the task
+M:System.Threading.Tasks.Task.Wait(System.Int32);Await the task
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Await the task
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Await the task
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Await the task
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);Await the task
+P:System.Threading.Tasks.Task`1.Result;Await the task

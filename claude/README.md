@@ -95,6 +95,7 @@ it:
 | Skill | What it does |
 |---|---|
 | `bpr` | `/bpr [ticket]`: moves the session's work into a git worktree if it is not in one, commits, pushes and opens a GitHub PR. With a ticket (`/bpr 66`), every commit and the PR carry `AB#66` as `work-items` prescribes, which links them to the Azure Boards ticket. Then it deletes the worktree folder and the local branch; the remote branch and the PR stay. Type `/conventions:bpr` if another plugin also has a `bpr`. |
+| `dotnet-build` | `/dotnet-build`: merges the shared .NET build settings in [`skills/dotnet-build/template`](skills/dotnet-build/template) into the repository (every analyzer rule on, warnings as errors, banned symbols, test packages, NuGet audit, lock files), keeps the repository's own values, then fixes what the rules report. Run it again after the template changes. |
 
 `toolkit-release`, `work-items` and `ef-migrations` are the integrations the hook does not gate: there is no package
 dependency to detect (and the hooks skip `Migrations/`), so their descriptions decide when Claude loads them. Neither
