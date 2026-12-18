@@ -1,0 +1,108 @@
+# Every analysis job the stage template's parameters ask for. Each jobs/<tool>.yml also works on its own.
+
+parameters:
+  - name: dotnet
+    type: object
+    default: {}
+  - name: node
+    type: object
+    default: {}
+  - name: siteUrl
+    type: string
+    default: ''
+  - name: sonarCloud
+    type: object
+    default: {}
+  - name: skipTools
+    type: object
+    default: []
+  - name: blockingTools
+    type: object
+    default: []
+  - name: buildSteps
+    type: stepList
+    default: []
+  - name: pool
+    type: object
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+
+jobs:
+  - ${{ if and(or(parameters.dotnet.solution, parameters.node.path), not(containsValue(parameters.skipTools, 'quality'))) }}:
+    - template: quality.yml
+      parameters:
+        dotnet: ${{ parameters.dotnet }}
+        node: ${{ parameters.node }}
+        sonarCloud: ${{ parameters.sonarCloud }}
+        buildSteps: ${{ parameters.buildSteps }}
+        pool: ${{ parameters.pool }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if and(parameters.dotnet.solution, not(containsValue(parameters.skipTools, 'inspectcode'))) }}:
+    - template: inspectcode.yml
+      parameters:
+        dotnet: ${{ parameters.dotnet }}
+        buildSteps: ${{ parameters.buildSteps }}
+        blocking: ${{ containsValue(parameters.blockingTools, 'inspectcode') }}
+        pool: ${{ parameters.pool }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if and(parameters.dotnet.solution, not(containsValue(parameters.skipTools, 'dotnet-packages'))) }}:
+    - template: dotnet-packages.yml
+      parameters:
+        dotnet: ${{ parameters.dotnet }}
+        buildSteps: ${{ parameters.buildSteps }}
+        blocking: ${{ containsValue(parameters.blockingTools, 'dotnet-packages') }}
+        pool: ${{ parameters.pool }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if and(parameters.node.path, or(not(containsValue(parameters.skipTools, 'npm-audit')), not(containsValue(parameters.skipTools, 'knip')))) }}:
+    - template: node-packages.yml
+      parameters:
+        node: ${{ parameters.node }}
+        buildSteps: ${{ parameters.buildSteps }}
+        skipTools: ${{ parameters.skipTools }}
+        blockingTools: ${{ parameters.blockingTools }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if not(containsValue(parameters.skipTools, 'osv-scanner')) }}:
+    - template: osv-scanner.yml
+      parameters:
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if not(containsValue(parameters.skipTools, 'gitleaks')) }}:
+    - template: gitleaks.yml
+      parameters:
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if not(containsValue(parameters.skipTools, 'semgrep')) }}:
+    - template: semgrep.yml
+      parameters:
+        dotnet: ${{ parameters.dotnet }}
+        node: ${{ parameters.node }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if and(or(parameters.dotnet.testProjects, parameters.node.mutationCommand), not(containsValue(parameters.skipTools, 'mutation'))) }}:
+    - template: mutation.yml
+      parameters:
+        dotnet: ${{ parameters.dotnet }}
+        node: ${{ parameters.node }}
+        buildSteps: ${{ parameters.buildSteps }}
+        blocking: ${{ containsValue(parameters.blockingTools, 'mutation') }}
+        pool: ${{ parameters.pool }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if and(ne(parameters.siteUrl, ''), not(containsValue(parameters.skipTools, 'zap'))) }}:
+    - template: zap.yml
+      parameters:
+        siteUrl: ${{ parameters.siteUrl }}
+        blocking: ${{ containsValue(parameters.blockingTools, 'zap') }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - ${{ if and(ne(parameters.siteUrl, ''), not(containsValue(parameters.skipTools, 'lighthouse'))) }}:
+    - template: lighthouse.yml
+      parameters:
+        siteUrl: ${{ parameters.siteUrl }}
+        blocking: ${{ containsValue(parameters.blockingTools, 'lighthouse') }}
+        toolkitRepository: ${{ parameters.toolkitRepository }}

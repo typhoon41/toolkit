@@ -1,0 +1,80 @@
+# Weekly mutation testing: Stryker.NET for every dotnet.testProjects folder, and node.mutationCommand for the front
+# end (StrykerJS needs a runner configured for the project, so the template does not guess it). Thresholds and
+# break levels come from each project's stryker-config.json; HTML reports land in the mutation artifact.
+
+parameters:
+  - name: dotnet
+    type: object
+    default: {}
+  - name: node
+    type: object
+    default: {}
+  - name: buildSteps
+    type: stepList
+    default: []
+  - name: blocking
+    type: boolean
+    default: false
+  - name: pool
+    type: object
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: strykerNetVersion
+    type: string
+    default: 5.2.0
+
+jobs:
+  - job: Mutation
+    displayName: Mutation testing
+    pool: ${{ parameters.pool }}
+    timeoutInMinutes: 180
+    condition: and(succeeded(), eq(variables['AnalysisIsWeekly'], 'True'))
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - template: ../steps/install-sdks.yml
+        parameters:
+          dotnet: ${{ parameters.dotnet }}
+          node: ${{ parameters.node }}
+
+      - ${{ each step in parameters.buildSteps }}:
+        - ${{ step }}
+
+      - ${{ if parameters.dotnet.testProjects }}:
+        - pwsh: dotnet tool install --global dotnet-stryker --version ${{ parameters.strykerNetVersion }}
+          displayName: Install Stryker.NET
+
+        - ${{ each project in parameters.dotnet.testProjects }}:
+          - pwsh: >-
+              dotnet stryker --reporter html --reporter progress
+              --output '$(Build.ArtifactStagingDirectory)/mutation/${{ replace(replace(project, '/', '-'), '\', '-') }}'
+              ${{ parameters.dotnet.mutationArguments }}
+            displayName: Stryker.NET ${{ project }}
+            workingDirectory: $(System.DefaultWorkingDirectory)/${{ project }}
+            continueOnError: ${{ not(parameters.blocking) }}
+
+      - ${{ if parameters.node.mutationCommand }}:
+        - pwsh: npm ci
+          displayName: Install node modules
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+
+        - pwsh: ${{ parameters.node.mutationCommand }}
+          displayName: Mutation testing of the front end
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+          continueOnError: ${{ not(parameters.blocking) }}
+
+        - pwsh: |
+            if (Test-Path reports/mutation) {
+              Copy-Item -Path reports/mutation -Destination '$(Build.ArtifactStagingDirectory)/mutation/front-end' -Recurse
+            }
+          displayName: Collect the front-end mutation report
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+          condition: succeededOrFailed()
+
+      - publish: $(Build.ArtifactStagingDirectory)/mutation
+        artifact: mutation
+        displayName: Publish mutation reports
+        condition: succeededOrFailed()

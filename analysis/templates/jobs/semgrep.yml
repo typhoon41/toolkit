@@ -1,0 +1,47 @@
+# Semgrep Community Edition: OWASP Top 10 rules plus the rule packs of the stacks in use. Metrics are off;
+# a .semgrepignore at the repository root excludes paths.
+
+parameters:
+  - name: dotnet
+    type: object
+    default: {}
+  - name: node
+    type: object
+    default: {}
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: version
+    type: string
+    default: 1.190.0
+
+jobs:
+  - job: Semgrep
+    displayName: Semgrep
+    pool:
+      vmImage: ubuntu-latest
+    variables:
+      SemgrepDotnetRules: ${{ iif(parameters.dotnet.solution, '--config p/csharp', '') }}
+      SemgrepNodeRules: ${{ iif(parameters.node.path, '--config p/typescript --config p/javascript', '') }}
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - bash: |
+          set -euo pipefail
+          # The container's user is not the agent's: let it write the report.
+          chmod a+rwx "$(Build.ArtifactStagingDirectory)"
+          docker run --rm \
+            --volume "$(System.DefaultWorkingDirectory):/src:ro" \
+            --volume "$(Build.ArtifactStagingDirectory):/out" \
+            --workdir /src \
+            semgrep/semgrep:${{ parameters.version }} \
+            semgrep scan --metrics=off --config p/owasp-top-ten $(SemgrepDotnetRules) $(SemgrepNodeRules) \
+              --sarif --output /out/semgrep.sarif
+        displayName: Run Semgrep
+
+      - template: ../steps/publish-sarif.yml
+        parameters:
+          tool: semgrep
+          directory: $(Build.ArtifactStagingDirectory)

@@ -1,0 +1,34 @@
+# Back end or .NET library. Copy, fill in the values, keep the schedules. Setup: analysis/docs/ADOPTING.md.
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: '0 2 * * 1-6'
+    displayName: Daily
+    branches:
+      include: [ main ]
+    always: false
+  - cron: '0 2 * * 0'
+    displayName: Weekly
+    branches:
+      include: [ main ]
+    always: true
+
+resources:
+  repositories:
+    - repository: toolkit
+      type: github
+      name: typhoon41/toolkit
+      endpoint: <GitHub service connection>
+
+stages:
+  - template: analysis/templates/stages/code-analysis.yml@toolkit
+    parameters:
+      dotnet:
+        solution: MyLibrary.slnx
+        version: 10.x
+        testProjects: [ tests/MyLibrary.Tests ]
+      sonarCloud:
+        organization: <SonarQube Cloud organization key>
+        projectKey: <SonarQube Cloud project key>

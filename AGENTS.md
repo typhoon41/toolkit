@@ -15,6 +15,12 @@ Shared tooling consumed by other projects, one folder per tool:
   maintainer asks for it and the commit is marked `!` with a `BREAKING CHANGE:` footer saying what consumers must
   change. When a known consumer's files must change, a PR updating it is opened alongside and merges after the
   toolkit PR; when none must, the toolkit PR says so instead.
+- `analysis/` — scheduled code analysis: Azure Pipelines templates (stage → jobs → steps) that pick free tools from
+  what a project passes (`dotnet`, `node`, `siteUrl`, `sonarCloud`), plus scripts and the `AnalysisTooling` module
+  for the weekly change gate, the GitHub code scanning upload and the run summary. Consumed and versioned like
+  `release/` (same backward-compatibility rule), same layers and rules (one function per file, Pester tests,
+  analyzer clean); its module imports `ReleaseTooling` for Git, GitHub API and logging instead of copying them.
+  Commands as below, run from `analysis/`; `analysis/README.md` and `analysis/docs/` have the details.
 - `claude/` — the `conventions` Claude Code plugin, published by the root `.claude-plugin/marketplace.json`
   (marketplace `toolkit`). See "Claude plugin (`claude/`)" below.
 - `workstation/` — the optional `workstation` plugin from the same marketplace, enabled at user scope: it syncs a
