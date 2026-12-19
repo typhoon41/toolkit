@@ -1,0 +1,38 @@
+# Gitleaks over the whole git history. --redact keeps secrets out of the SARIF: run artifacts of a public
+# Azure DevOps project are public. A .gitleaks.toml at the repository root adds allowlists.
+
+parameters:
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: version
+    type: string
+    default: 8.30.1
+
+jobs:
+  - job: Gitleaks
+    displayName: Gitleaks
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - bash: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${{ parameters.version }}/gitleaks_${{ parameters.version }}_linux_x64.tar.gz" \
+            | tar --extract --gzip --directory "$(Agent.TempDirectory)" gitleaks
+        displayName: Install Gitleaks
+
+      - bash: >-
+          "$(Agent.TempDirectory)/gitleaks" git --redact --no-banner --exit-code 0
+          --report-format sarif --report-path "$(Build.ArtifactStagingDirectory)/gitleaks.sarif" .
+        displayName: Run Gitleaks
+        workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - template: ../steps/publish-sarif.yml
+        parameters:
+          tool: gitleaks
+          directory: $(Build.ArtifactStagingDirectory)

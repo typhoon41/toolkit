@@ -1,0 +1,16 @@
+# Runs the built tests with coverlet coverage in OpenCover (SonarQube Cloud) and Cobertura (Code Coverage tab).
+
+parameters:
+  - name: projects
+    type: object
+  - name: resultsDirectory
+    type: string
+
+steps:
+  - ${{ each project in parameters.projects }}:
+    - pwsh: >-
+        dotnet test '${{ project }}' --no-build --configuration Release --collect 'XPlat Code Coverage'
+        --results-directory '${{ parameters.resultsDirectory }}'
+        -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover,cobertura
+      displayName: Test ${{ project }}
+      workingDirectory: $(System.DefaultWorkingDirectory)

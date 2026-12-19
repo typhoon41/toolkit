@@ -1,0 +1,53 @@
+# JetBrains InspectCode (the free ReSharper command-line tools): ReSharper inspections as SARIF. It builds the
+# solution itself; dotnet.inspectCodeSolution points it at another solution or filter when the main one holds
+# projects it cannot load.
+
+parameters:
+  - name: dotnet
+    type: object
+  - name: buildSteps
+    type: stepList
+    default: []
+  - name: blocking               # findings fail the Report stage; a crash fails this job
+    type: boolean
+    default: false
+  - name: pool
+    type: object
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: version
+    type: string
+    default: 2026.3.2
+
+jobs:
+  - job: InspectCode
+    displayName: ReSharper InspectCode
+    pool: ${{ parameters.pool }}
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - template: ../steps/install-sdks.yml
+        parameters:
+          dotnet: ${{ parameters.dotnet }}
+
+      - ${{ each step in parameters.buildSteps }}:
+        - ${{ step }}
+
+      - pwsh: dotnet tool install --global JetBrains.ReSharper.GlobalTools --version ${{ parameters.version }}
+        displayName: Install InspectCode
+
+      - pwsh: >-
+          jb inspectcode '${{ coalesce(parameters.dotnet.inspectCodeSolution, parameters.dotnet.solution) }}'
+          --output='$(Build.ArtifactStagingDirectory)/inspectcode.sarif' --format=Sarif --severity=WARNING
+          --properties:Configuration=Release
+        displayName: Run InspectCode
+        workingDirectory: $(System.DefaultWorkingDirectory)
+        continueOnError: ${{ not(parameters.blocking) }}
+
+      - template: ../steps/publish-sarif.yml
+        parameters:
+          tool: inspectcode
+          directory: $(Build.ArtifactStagingDirectory)

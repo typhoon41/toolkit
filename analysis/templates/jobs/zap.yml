@@ -1,0 +1,50 @@
+# Weekly OWASP ZAP baseline scan of siteUrl: a short spider plus passive rules only, so it sends ordinary
+# requests and attacks nothing. A .zap/rules.tsv in the repository tunes rule levels (IGNORE, WARN, FAIL).
+# Report-only, warnings never fail it; blocking makes WARN and FAIL rules fail the job.
+
+parameters:
+  - name: siteUrl
+    type: string
+  - name: blocking
+    type: boolean
+    default: false
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: version
+    type: string
+    default: 2.17.1
+
+jobs:
+  - job: Zap
+    displayName: OWASP ZAP baseline
+    pool:
+      vmImage: ubuntu-latest
+    condition: and(succeeded(), eq(variables['AnalysisIsWeekly'], 'True'))
+    variables:
+      ZapDirectory: $(Build.ArtifactStagingDirectory)/zap
+      ZapWarningArgument: ${{ iif(parameters.blocking, '', '-I') }}
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - bash: |
+          set -uo pipefail
+          mkdir -p "$(ZapDirectory)"
+          chmod a+rwx "$(ZapDirectory)"
+          rules=()
+          if [ -f .zap/rules.tsv ]; then
+            cp .zap/rules.tsv "$(ZapDirectory)/rules.tsv"
+            rules=(-c rules.tsv)
+          fi
+          docker run --rm --volume "$(ZapDirectory):/zap/wrk:rw" zaproxy/zap-stable:${{ parameters.version }} \
+            zap-baseline.py -t '${{ parameters.siteUrl }}' -r zap.html -J zap.json "${rules[@]}" $(ZapWarningArgument)
+        displayName: Run ZAP baseline
+        workingDirectory: $(System.DefaultWorkingDirectory)
+        continueOnError: ${{ not(parameters.blocking) }}
+
+      - publish: $(ZapDirectory)
+        artifact: zap
+        displayName: Publish ZAP report
+        condition: succeededOrFailed()

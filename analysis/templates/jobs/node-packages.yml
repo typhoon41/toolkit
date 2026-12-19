@@ -1,0 +1,53 @@
+# npm audit (production dependencies, high and critical) and knip (unused files, exports and dependencies).
+
+parameters:
+  - name: node
+    type: object
+  - name: buildSteps
+    type: stepList
+    default: []
+  - name: skipTools
+    type: object
+    default: []
+  - name: blockingTools
+    type: object
+    default: []
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: knipVersion
+    type: string
+    default: 6.56.2
+
+jobs:
+  - job: NodePackages
+    displayName: npm audit and knip
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - template: ../steps/install-sdks.yml
+        parameters:
+          node: ${{ parameters.node }}
+
+      - ${{ each step in parameters.buildSteps }}:
+        - ${{ step }}
+
+      - ${{ if not(containsValue(parameters.skipTools, 'npm-audit')) }}:
+        - pwsh: npm audit --omit=dev --audit-level=high
+          displayName: npm audit
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+          continueOnError: ${{ not(containsValue(parameters.blockingTools, 'npm-audit')) }}
+
+      - ${{ if not(containsValue(parameters.skipTools, 'knip')) }}:
+        - pwsh: npm ci
+          displayName: Install node modules
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+
+        - pwsh: npx --yes knip@${{ parameters.knipVersion }}
+          displayName: knip
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+          continueOnError: ${{ not(containsValue(parameters.blockingTools, 'knip')) }}

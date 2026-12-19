@@ -1,0 +1,36 @@
+# Front end or npm package. Copy, fill in the values, keep the schedules. Setup: analysis/docs/ADOPTING.md.
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: '0 2 * * 1-6'
+    displayName: Daily
+    branches:
+      include: [ main ]
+    always: false
+  - cron: '0 2 * * 0'
+    displayName: Weekly
+    branches:
+      include: [ main ]
+    always: true
+
+resources:
+  repositories:
+    - repository: toolkit
+      type: github
+      name: typhoon41/toolkit
+      endpoint: <GitHub service connection>
+
+stages:
+  - template: analysis/templates/stages/code-analysis.yml@toolkit
+    parameters:
+      node:
+        path: .
+        version: 22.x
+        coverageCommand: npx vitest run --coverage   # leave out when the package has no tests
+        mutationCommand: npx stryker run             # optional; needs @stryker-mutator/* in devDependencies
+      sonarCloud:
+        organization: <SonarQube Cloud organization key>
+        projectKey: <SonarQube Cloud project key>
+      skipTools: [ knip ]           # e.g. a configuration package whose exports knip cannot see used

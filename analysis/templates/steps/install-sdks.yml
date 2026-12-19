@@ -1,0 +1,22 @@
+# Installs the SDKs a job needs. The dotnet and node objects are the stage template's; an empty one installs nothing.
+
+parameters:
+  - name: dotnet
+    type: object
+    default: {}
+  - name: node
+    type: object
+    default: {}
+
+steps:
+  - ${{ if parameters.dotnet.solution }}:
+    - task: UseDotNet@2
+      displayName: Install .NET SDK
+      inputs:
+        version: ${{ coalesce(parameters.dotnet.version, '10.x') }}
+
+  - ${{ if parameters.node.path }}:
+    - task: UseNode@1
+      displayName: Install Node
+      inputs:
+        version: ${{ coalesce(parameters.node.version, '22.x') }}

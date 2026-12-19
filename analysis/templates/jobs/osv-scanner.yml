@@ -1,0 +1,48 @@
+# OSV-Scanner: known vulnerabilities in every lock file of the repository (packages.lock.json, package-lock.json,
+# and any other ecosystem it recognises). Findings decide nothing here; blockingTools gates them in the Report stage.
+
+parameters:
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: version
+    type: string
+    default: 2.8.0
+
+jobs:
+  - job: OsvScanner
+    displayName: OSV-Scanner
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - bash: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --output "$(Agent.TempDirectory)/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${{ parameters.version }}/osv-scanner_linux_amd64"
+          chmod +x "$(Agent.TempDirectory)/osv-scanner"
+        displayName: Install OSV-Scanner
+
+      - bash: |
+          set -uo pipefail
+          "$(Agent.TempDirectory)/osv-scanner" scan source --recursive --format sarif \
+            --output-file "$(Build.ArtifactStagingDirectory)/osv-scanner.sarif" .
+          code=$?
+          # 1: vulnerabilities found, 128: no lock file found. Neither is a failure of the scan.
+          if [ "$code" -eq 128 ]; then
+            echo '{ "version": "2.1.0", "runs": [ { "tool": { "driver": { "name": "osv-scanner" } }, "results": [] } ] }' \
+              > "$(Build.ArtifactStagingDirectory)/osv-scanner.sarif"
+          fi
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ] && [ "$code" -ne 128 ]; then
+            exit "$code"
+          fi
+        displayName: Run OSV-Scanner
+        workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - template: ../steps/publish-sarif.yml
+        parameters:
+          tool: osv-scanner
+          directory: $(Build.ArtifactStagingDirectory)

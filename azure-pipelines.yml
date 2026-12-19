@@ -79,6 +79,23 @@ jobs:
         workingDirectory: release
 
       - pwsh: |
+          $issues = @('./module', './scripts', './tests' | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Settings ../release/PSScriptAnalyzerSettings.psd1 })
+          $issues | Format-Table ScriptName, Line, RuleName, Message -Wrap | Out-String -Width 200 | Write-Host
+          if ($issues.Count -gt 0) { exit 1 }
+        displayName: Analyze code analysis tooling
+        workingDirectory: analysis
+
+      - pwsh: |
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = './tests'
+          $configuration.Run.Exit = $true
+          $configuration.TestResult.Enabled = $true
+          $configuration.TestResult.OutputPath = "$env:AGENT_TEMPDIRECTORY/analysis-tests.xml"
+          Invoke-Pester -Configuration $configuration
+        displayName: Test code analysis tooling
+        workingDirectory: analysis
+
+      - pwsh: |
           $issues = @(Invoke-ScriptAnalyzer -Path ./hooks -Recurse -Settings ../release/PSScriptAnalyzerSettings.psd1)
           $issues | Format-Table ScriptName, Line, RuleName, Message -Wrap | Out-String -Width 200 | Write-Host
           if ($issues.Count -gt 0) { exit 1 }

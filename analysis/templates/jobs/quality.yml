@@ -1,0 +1,112 @@
+# Builds and tests with coverage (Code Coverage tab) and, with sonarCloud set, analyses in SonarQube Cloud.
+# .NET: coverlet.collector in the test projects. Node: tests run only through node.coverageCommand, which writes
+# lcov and cobertura reports into node.coverageDirectory. In the dotnet scanner mode SonarQube Cloud sees only
+# files inside MSBuild projects (an .esproj counts); a front end outside them needs its own project in the cli mode.
+
+parameters:
+  - name: dotnet
+    type: object
+    default: {}
+  - name: node
+    type: object
+    default: {}
+  - name: sonarCloud
+    type: object
+    default: {}
+  - name: buildSteps
+    type: stepList
+    default: []
+  - name: pool
+    type: object
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+
+jobs:
+  - job: Quality
+    displayName: Tests, coverage and SonarQube Cloud
+    pool: ${{ parameters.pool }}
+    variables:
+      CoverageDirectory: $(Agent.TempDirectory)/coverage
+      NodeCoverageDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}/${{ coalesce(parameters.node.coverageDirectory, 'coverage') }}
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - template: ../steps/install-sdks.yml
+        parameters:
+          dotnet: ${{ parameters.dotnet }}
+          node: ${{ parameters.node }}
+
+      - ${{ each step in parameters.buildSteps }}:
+        - ${{ step }}
+
+      - ${{ if parameters.sonarCloud.projectKey }}:
+        - task: SonarCloudPrepare@5
+          displayName: Prepare SonarQube Cloud analysis
+          inputs:
+            SonarQube: ${{ coalesce(parameters.sonarCloud.serviceConnection, 'SonarCloud') }}
+            organization: ${{ parameters.sonarCloud.organization }}
+            ${{ if parameters.dotnet.solution }}:
+              scannerMode: dotnet
+              projectKey: ${{ parameters.sonarCloud.projectKey }}
+            ${{ else }}:
+              scannerMode: cli
+              configMode: manual
+              cliProjectKey: ${{ parameters.sonarCloud.projectKey }}
+              cliSources: ${{ coalesce(parameters.node.path, '.') }}
+            extraProperties: |
+              sonar.cs.opencover.reportsPaths=$(CoverageDirectory)/**/coverage.opencover.xml
+              sonar.javascript.lcov.reportPaths=$(NodeCoverageDirectory)/lcov.info
+              ${{ parameters.sonarCloud.properties }}
+
+      - ${{ if parameters.dotnet.solution }}:
+        - pwsh: dotnet build '${{ parameters.dotnet.solution }}' --configuration Release ${{ parameters.dotnet.buildArguments }}
+          displayName: Build .NET
+          workingDirectory: $(System.DefaultWorkingDirectory)
+
+        - template: ../steps/dotnet-test.yml
+          parameters:
+            ${{ if parameters.dotnet.testProjects }}:
+              projects: ${{ parameters.dotnet.testProjects }}
+            ${{ else }}:
+              projects: [ '${{ parameters.dotnet.solution }}' ]
+            resultsDirectory: $(CoverageDirectory)
+
+      - ${{ if parameters.node.path }}:
+        - pwsh: npm ci
+          displayName: Install node modules
+          workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+
+        - ${{ if parameters.node.coverageCommand }}:
+          - pwsh: ${{ parameters.node.coverageCommand }}
+            displayName: Test front end with coverage
+            workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+
+        - ${{ else }}:
+          - pwsh: |
+              $package = Get-Content -Path package.json -Raw | ConvertFrom-Json -AsHashtable
+              if ($package['scripts'] -and $package['scripts']['test']) {
+                Write-Host '##vso[task.logissue type=warning]The front-end tests did not run: package.json has a test script, but node.coverageCommand is not set.'
+              }
+            displayName: Check for skipped front-end tests
+            workingDirectory: $(System.DefaultWorkingDirectory)/${{ parameters.node.path }}
+
+      - task: PublishCodeCoverageResults@2
+        displayName: Publish coverage
+        condition: succeededOrFailed()
+        inputs:
+          summaryFileLocation: |
+            $(CoverageDirectory)/**/coverage.cobertura.xml
+            $(NodeCoverageDirectory)/cobertura-coverage.xml
+          failIfCoverageEmpty: false
+
+      - ${{ if parameters.sonarCloud.projectKey }}:
+        - task: SonarCloudAnalyze@5
+          displayName: Run SonarQube Cloud analysis
+
+        - task: SonarCloudPublish@5
+          displayName: Publish SonarQube Cloud quality gate
+          inputs:
+            pollingTimeoutSec: '300'

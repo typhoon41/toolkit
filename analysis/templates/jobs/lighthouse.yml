@@ -1,0 +1,62 @@
+# Weekly Lighthouse CI of siteUrl: performance, accessibility, best practices and SEO. The HTML reports go to
+# the lighthouse artifact and to Lighthouse's free temporary public storage (about 7 days), linked in the log.
+# Blocking adds assertions: the repository's lighthouserc.json, else the lighthouse:recommended preset.
+
+parameters:
+  - name: siteUrl
+    type: string
+  - name: blocking
+    type: boolean
+    default: false
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: version
+    type: string
+    default: 0.18.0
+
+jobs:
+  - job: Lighthouse
+    displayName: Lighthouse CI
+    pool:
+      vmImage: ubuntu-latest
+    condition: and(succeeded(), eq(variables['AnalysisIsWeekly'], 'True'))
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - task: UseNode@1
+        displayName: Install Node
+        inputs:
+          version: 22.x
+
+      - bash: npx --yes @lhci/cli@${{ parameters.version }} collect --url='${{ parameters.siteUrl }}' --numberOfRuns=3
+        displayName: Run Lighthouse
+        workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - bash: npx --yes @lhci/cli@${{ parameters.version }} upload --target=temporary-public-storage
+        displayName: Upload to temporary public storage
+        workingDirectory: $(System.DefaultWorkingDirectory)
+        continueOnError: true
+
+      - bash: >-
+          npx --yes @lhci/cli@${{ parameters.version }} upload --target=filesystem
+          --outputDir='$(Build.ArtifactStagingDirectory)/lighthouse'
+        displayName: Save the reports
+        workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - ${{ if parameters.blocking }}:
+        - bash: |
+            if [ -f lighthouserc.json ]; then
+              npx --yes @lhci/cli@${{ parameters.version }} assert
+            else
+              npx --yes @lhci/cli@${{ parameters.version }} assert --preset=lighthouse:recommended
+            fi
+          displayName: Check Lighthouse assertions
+          workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - publish: $(Build.ArtifactStagingDirectory)/lighthouse
+        artifact: lighthouse
+        displayName: Publish Lighthouse reports
+        condition: succeededOrFailed()

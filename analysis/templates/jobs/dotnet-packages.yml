@@ -1,0 +1,55 @@
+# Vulnerable NuGet packages, transitive ones included, from the advisory database NuGet itself uses, plus an
+# outdated-package report. Works without lock files, unlike OSV-Scanner.
+
+parameters:
+  - name: dotnet
+    type: object
+  - name: buildSteps
+    type: stepList
+    default: []
+  - name: blocking
+    type: boolean
+    default: false
+  - name: pool
+    type: object
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+
+jobs:
+  - job: DotnetPackages
+    displayName: NuGet vulnerabilities and updates
+    pool: ${{ parameters.pool }}
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - template: ../steps/install-sdks.yml
+        parameters:
+          dotnet: ${{ parameters.dotnet }}
+
+      - ${{ each step in parameters.buildSteps }}:
+        - ${{ step }}
+
+      - pwsh: dotnet restore '${{ parameters.dotnet.solution }}'
+        displayName: Restore
+        workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - pwsh: dotnet list '${{ parameters.dotnet.solution }}' package --outdated
+        displayName: List outdated packages
+        workingDirectory: $(System.DefaultWorkingDirectory)
+
+      - pwsh: |
+          $report = dotnet list '${{ parameters.dotnet.solution }}' package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Host $report
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          if ($report -match 'has the following vulnerable packages') {
+            Write-Host '##vso[task.logissue type=warning]Vulnerable NuGet packages: see the "Find vulnerable packages" log.'
+            exit 1
+          }
+        displayName: Find vulnerable packages
+        workingDirectory: $(System.DefaultWorkingDirectory)
+        continueOnError: ${{ not(parameters.blocking) }}

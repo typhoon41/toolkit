@@ -1,0 +1,97 @@
+# Collects the sarif-* artifacts: uploads them to GitHub code scanning, republishes them as CodeAnalysisLogs (the
+# SARIF SAST Scans Tab extension reads that name), writes the Summary tab, and fails when a blocking tool found
+# something. Must run in a stage after the Analysis stage.
+
+parameters:
+  - name: githubCodeScanning
+    type: boolean
+    default: true
+  - name: variableGroup
+    type: string
+    default: code-analysis
+  - name: blockingTools
+    type: object
+    default: []
+  - name: sonarCloudProject
+    type: string
+    default: ''
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: toolkitPath
+    type: string
+    default: $(Build.SourcesDirectory)/toolkit
+
+jobs:
+  - job: Report
+    pool:
+      vmImage: ubuntu-latest
+    variables:
+      - ${{ if parameters.githubCodeScanning }}:
+        - group: ${{ parameters.variableGroup }}
+      - name: SarifDirectory
+        value: $(Pipeline.Workspace)/sarif
+      - name: AnalysisJobResults
+        value: >-
+          $[ format('Quality={0};InspectCode={1};DotnetPackages={2};NodePackages={3};OsvScanner={4};Gitleaks={5};Semgrep={6};Mutation={7};Zap={8};Lighthouse={9}',
+          stageDependencies.Analysis.Quality.result, stageDependencies.Analysis.InspectCode.result,
+          stageDependencies.Analysis.DotnetPackages.result, stageDependencies.Analysis.NodePackages.result,
+          stageDependencies.Analysis.OsvScanner.result, stageDependencies.Analysis.Gitleaks.result,
+          stageDependencies.Analysis.Semgrep.result, stageDependencies.Analysis.Mutation.result,
+          stageDependencies.Analysis.Zap.result, stageDependencies.Analysis.Lighthouse.result) ]
+    steps:
+      - template: ../../../release/templates/steps/checkout.yml
+        parameters:
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+      - download: current
+        displayName: Download SARIF
+        patterns: 'sarif-*/*.sarif'
+        continueOnError: true            # no SARIF at all, e.g. every SARIF tool skipped
+
+      - pwsh: |
+          New-Item -ItemType Directory -Path $env:SARIF_DIRECTORY -Force | Out-Null
+          $files = @(Get-ChildItem -Path $env:PIPELINE_WORKSPACE -Filter '*.sarif' -Recurse -File |
+            Where-Object { $_.Directory.Name -like 'sarif-*' })
+          $files | Copy-Item -Destination $env:SARIF_DIRECTORY
+          Write-Host "Collected $($files.Count) SARIF file(s)."
+          Write-Host "##vso[task.setvariable variable=HasSarif]$($files.Count -gt 0)"
+        displayName: Collect SARIF
+        env:
+          SARIF_DIRECTORY: $(SarifDirectory)
+
+      - ${{ if parameters.githubCodeScanning }}:
+        - pwsh: |
+            & "$env:TOOLKIT_PATH/analysis/scripts/Publish-CodeScanningResult.ps1" `
+              -Directory $env:SARIF_DIRECTORY `
+              -Repository $env:BUILD_REPOSITORY_NAME `
+              -CommitSha $env:BUILD_SOURCEVERSION `
+              -Ref $env:BUILD_SOURCEBRANCH
+          displayName: Upload to GitHub code scanning
+          env:
+            TOOLKIT_PATH: ${{ parameters.toolkitPath }}
+            SARIF_DIRECTORY: $(SarifDirectory)
+            GITHUB_SARIF_TOKEN: $(GitHubSarifToken)
+
+      - publish: $(SarifDirectory)
+        artifact: CodeAnalysisLogs
+        displayName: Publish CodeAnalysisLogs
+        condition: and(succeededOrFailed(), eq(variables['HasSarif'], 'True'))
+
+      - pwsh: |
+          & "$env:TOOLKIT_PATH/analysis/scripts/New-AnalysisSummary.ps1" `
+            -Directory $env:SARIF_DIRECTORY `
+            -OutputPath (Join-Path $env:AGENT_TEMPDIRECTORY 'code-analysis.md') `
+            -BlockingTools $env:BLOCKING_TOOLS `
+            -JobResults $env:JOB_RESULTS `
+            -Repository $env:CODE_SCANNING_REPOSITORY `
+            -SonarCloudProject $env:SONARCLOUD_PROJECT
+        displayName: Write the summary
+        condition: succeededOrFailed()
+        env:
+          TOOLKIT_PATH: ${{ parameters.toolkitPath }}
+          SARIF_DIRECTORY: $(SarifDirectory)
+          BLOCKING_TOOLS: ${{ join(';', parameters.blockingTools) }}
+          JOB_RESULTS: $(AnalysisJobResults)
+          CODE_SCANNING_REPOSITORY: ${{ iif(parameters.githubCodeScanning, '$(Build.Repository.Name)', '') }}
+          SONARCLOUD_PROJECT: ${{ parameters.sonarCloudProject }}

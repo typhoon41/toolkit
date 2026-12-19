@@ -1,0 +1,14 @@
+# Publishes one tool's SARIF as artifact sarif-<tool>; the Report stage collects every sarif-* artifact.
+# The file is named after the tool, the name skipTools, blockingTools and the code scanning category use.
+
+parameters:
+  - name: tool
+    type: string
+  - name: directory
+    type: string
+
+steps:
+  - publish: ${{ parameters.directory }}/${{ parameters.tool }}.sarif
+    artifact: sarif-${{ parameters.tool }}
+    displayName: Publish ${{ parameters.tool }} SARIF
+    condition: succeededOrFailed()

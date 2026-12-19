@@ -1,0 +1,43 @@
+# Full stack: .NET API + front end + deployed site. Copy, fill in the values, keep the schedules.
+# Setup: analysis/docs/ADOPTING.md.
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: '0 2 * * 1-6'
+    displayName: Daily
+    branches:
+      include: [ main ]
+    always: false                  # skipped when main has no commit since the last successful scheduled run
+  - cron: '0 2 * * 0'
+    displayName: Weekly            # must match weeklyScheduleName (default Weekly)
+    branches:
+      include: [ main ]
+    always: true                   # the Change gate stage decides instead (7-day window)
+
+resources:
+  repositories:
+    - repository: toolkit
+      type: github
+      name: typhoon41/toolkit
+      endpoint: <GitHub service connection>
+
+stages:
+  - template: analysis/templates/stages/code-analysis.yml@toolkit
+    parameters:
+      dotnet:
+        solution: MySolution.slnx
+        version: 10.x
+        testProjects: [ tests/MyApi.Tests ]
+      node:
+        path: src/web
+        version: 22.x
+        coverageCommand: npm run test -- --coverage
+      siteUrl: https://test.example.com/
+      sonarCloud:
+        organization: <SonarQube Cloud organization key>
+        projectKey: <SonarQube Cloud project key>
+      changePaths: [ src, tests, Directory.Build.props, Directory.Packages.props ]
+      pool:
+        vmImage: windows-latest     # only when the build needs Windows; Linux-only tools ignore it

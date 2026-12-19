@@ -1,0 +1,111 @@
+# Code analysis with free tools: Gate → Analysis → Report (analysis/README.md). What runs follows from what is
+# passed: dotnet → .NET tools, node → front-end tools, siteUrl → weekly site scans, sonarCloud → SonarQube Cloud.
+# The consuming pipeline holds the schedules; a run of the schedule named weeklyScheduleName goes ahead only when
+# a commit under changePaths landed in the last weeklyWindowDays days, and runs the weekly jobs too, as does a
+# manual run. Tool names for skipTools and blockingTools: quality, inspectcode, dotnet-packages, npm-audit,
+# knip, osv-scanner, gitleaks, semgrep, mutation, zap, lighthouse.
+
+parameters:
+  - name: dotnet                   # { solution, version, testProjects, buildArguments, inspectCodeSolution, mutationArguments }
+    type: object
+    default: {}
+  - name: node                     # { path, version, coverageCommand, coverageDirectory, mutationCommand }
+    type: object
+    default: {}
+  - name: siteUrl                  # a deployed site for the weekly ZAP baseline and Lighthouse CI
+    type: string
+    default: ''
+  - name: sonarCloud               # { organization, projectKey, serviceConnection, properties }
+    type: object
+    default: {}
+  - name: githubCodeScanning       # upload SARIF to GitHub code scanning (free for public repositories)
+    type: boolean
+    default: true
+  - name: variableGroup            # holds the secret GitHubSarifToken
+    type: string
+    default: code-analysis
+  - name: changePaths
+    type: object
+    default: [ '.' ]
+  - name: weeklyScheduleName
+    type: string
+    default: Weekly
+  - name: weeklyWindowDays
+    type: number
+    default: 7
+  - name: skipTools
+    type: object
+    default: []
+  - name: blockingTools
+    type: object
+    default: []
+  - name: buildSteps               # steps every building job runs first: private feeds, code generation
+    type: stepList
+    default: []
+  - name: pool                     # jobs that build the project; the Linux-only tools always use ubuntu-latest
+    type: object
+    default:
+      vmImage: ubuntu-latest
+  - name: toolkitRepository
+    type: string
+    default: toolkit
+  - name: toolkitPath              # Azure names the folder after the repository: change it for a renamed fork
+    type: string
+    default: $(Build.SourcesDirectory)/toolkit
+
+stages:
+  - stage: AnalysisGate
+    displayName: Change gate
+    jobs:
+      - job: Changes
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - template: ../../../release/templates/steps/checkout.yml
+            parameters:
+              toolkitRepository: ${{ parameters.toolkitRepository }}
+
+          - pwsh: |
+              & "$env:TOOLKIT_PATH/analysis/scripts/Test-CodeChange.ps1" `
+                -Days ([int]$env:WINDOW_DAYS) `
+                -Path $env:CHANGE_PATHS
+            name: Gate
+            displayName: Look for code changes
+            condition: eq(variables['Build.CronSchedule.DisplayName'], '${{ parameters.weeklyScheduleName }}')
+            workingDirectory: $(System.DefaultWorkingDirectory)
+            env:
+              TOOLKIT_PATH: ${{ parameters.toolkitPath }}
+              WINDOW_DAYS: ${{ parameters.weeklyWindowDays }}
+              CHANGE_PATHS: ${{ join(';', parameters.changePaths) }}
+
+  - stage: Analysis
+    dependsOn: AnalysisGate
+    condition: and(succeeded(), ne(dependencies.AnalysisGate.outputs['Changes.Gate.HasChanges'], 'false'))
+    variables:
+      AnalysisIsWeekly: $[ or(eq(variables['Build.CronSchedule.DisplayName'], '${{ parameters.weeklyScheduleName }}'), eq(variables['Build.Reason'], 'Manual')) ]
+    jobs:
+      - template: ../jobs/analysis-jobs.yml
+        parameters:
+          dotnet: ${{ parameters.dotnet }}
+          node: ${{ parameters.node }}
+          siteUrl: ${{ parameters.siteUrl }}
+          sonarCloud: ${{ parameters.sonarCloud }}
+          skipTools: ${{ parameters.skipTools }}
+          blockingTools: ${{ parameters.blockingTools }}
+          buildSteps: ${{ parameters.buildSteps }}
+          pool: ${{ parameters.pool }}
+          toolkitRepository: ${{ parameters.toolkitRepository }}
+
+  - stage: AnalysisReport
+    displayName: Report
+    dependsOn: [ AnalysisGate, Analysis ]
+    condition: and(not(canceled()), ne(dependencies.AnalysisGate.outputs['Changes.Gate.HasChanges'], 'false'))
+    jobs:
+      - template: ../jobs/report.yml
+        parameters:
+          githubCodeScanning: ${{ parameters.githubCodeScanning }}
+          variableGroup: ${{ parameters.variableGroup }}
+          blockingTools: ${{ parameters.blockingTools }}
+          sonarCloudProject: ${{ parameters.sonarCloud.projectKey }}
+          toolkitPath: ${{ parameters.toolkitPath }}
+          toolkitRepository: ${{ parameters.toolkitRepository }}
