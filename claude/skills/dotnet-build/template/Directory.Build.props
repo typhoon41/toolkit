@@ -1,0 +1,56 @@
+<Project>
+  <!-- Project values: the only part that differs between repositories. -->
+  <PropertyGroup>
+    <Authors>Nikola Dragićević</Authors>
+    <Product>PRODUCT</Product>
+    <RepositoryUrl>https://github.com/typhoon41/REPOSITORY</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <CopyrightHolder>Nikola Dragićević, Belgrade, Serbia</CopyrightHolder>
+    <CopyrightStartYear>2026</CopyrightStartYear>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- Everything below comes from /conventions:dotnet-build: change it in the toolkit template, then run the command again. -->
+  <PropertyGroup>
+    <BuildYear Condition="'$(BuildYear)' == ''">$([System.DateTime]::Now.ToString('yyyy'))</BuildYear>
+    <CopyrightYears>$(CopyrightStartYear)</CopyrightYears>
+    <CopyrightYears Condition="'$(BuildYear)' != '$(CopyrightStartYear)'">$(CopyrightStartYear)-$(BuildYear)</CopyrightYears>
+    <Copyright>Copyright © $(CopyrightYears), $(CopyrightHolder)</Copyright>
+
+    <!-- AnalysisLevel stays unset, so the SDK derives it from the target framework. A compound level such as 11-recommended
+         would also set the security mode and override AnalysisModeSecurity. -->
+    <AnalysisMode>All</AnalysisMode>
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
+    <AnalysisModeStyle>All</AnalysisModeStyle>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- The build reports unused usings (IDE0005) only for a project that generates its documentation file. XML comments stay
+         optional: a public member needs none (CS1591), and a comment documents only the parameters that need it (CS1573). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AccelerateBuildsInVisualStudio>true</AccelerateBuildsInVisualStudio>
+
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Stated so that a change of the SDK defaults cannot weaken them: every package, transitive included, down to low severity. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <!-- Azure Pipelines sets TF_BUILD. Normalized source paths would keep a local debugger from finding the sources. -->
+  <PropertyGroup Condition="'$(TF_BUILD)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <RestoreLockedMode>true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <!-- NUnit instantiates the internal fixtures through reflection. -->
+    <NoWarn>$(NoWarn);CA1812</NoWarn>
+  </PropertyGroup>
+</Project>

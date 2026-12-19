@@ -1,0 +1,38 @@
+<Project>
+  <!-- This file comes from /conventions:dotnet-build: change it in the toolkit template, then run the command again. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Condition="'$(IsTestProject)' != 'true'" Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Condition="'$(IsTestProject)' == 'true'" Include="$(MSBuildThisFileDirectory)BannedSymbols.Tests.txt" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="FakeItEasy" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <Using Include="FakeItEasy" />
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+  <!-- A project that switches off the analyzers, lowers their modes, or lets warnings through fails the build. -->
+  <Target Name="ValidateAnalysisSettings" BeforeTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(MSBuildProjectExtension)' == '.csproj'">
+    <Error Condition="'$(RunAnalyzers)' == 'false' or '$(RunAnalyzersDuringBuild)' == 'false' or '$(EnableNETAnalyzers)' == 'false'"
+           Text="$(MSBuildProjectName) switches off build-time analysis (RunAnalyzers, RunAnalyzersDuringBuild or EnableNETAnalyzers). Remove the override and fix the diagnostics."
+           ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'$(TreatWarningsAsErrors)' != 'true' or '$(CodeAnalysisTreatWarningsAsErrors)' == 'false' or '$(WarningsNotAsErrors)' != ''"
+           Text="$(MSBuildProjectName) lets warnings through (TreatWarningsAsErrors, CodeAnalysisTreatWarningsAsErrors or WarningsNotAsErrors). Remove the override and fix the warnings."
+           ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'$(AnalysisMode)' != 'All' or '$(AnalysisModeSecurity)' != 'All' or '$(AnalysisModeStyle)' != 'All' or '$(AnalysisLevelSuffix)' != ''"
+           Text="$(MSBuildProjectName) lowers the analysis modes (AnalysisMode, AnalysisModeSecurity, AnalysisModeStyle or a compound AnalysisLevel). Remove the override and fix the diagnostics."
+           ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'$(EffectiveAnalysisLevel)' == '' or $([MSBuild]::VersionLessThan('$(EffectiveAnalysisLevel)', '$(TargetFrameworkVersion)'))"
+           Text="$(MSBuildProjectName) pins AnalysisLevel below its target framework. Remove the override and fix the diagnostics."
+           ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'$(EnforceCodeStyleInBuild)' != 'true'"
+           Text="$(MSBuildProjectName) switches off EnforceCodeStyleInBuild. Remove the override and fix the diagnostics."
+           ContinueOnError="ErrorAndContinue" />
+  </Target>
+</Project>

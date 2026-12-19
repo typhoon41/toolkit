@@ -1,0 +1,12 @@
+P:System.DateTime.Now;Use a fixed or faked clock
+P:System.DateTime.UtcNow;Use a fixed or faked clock
+P:System.DateTime.Today;Use a fixed or faked clock
+P:System.DateTimeOffset.Now;Use a fixed or faked clock
+P:System.DateTimeOffset.UtcNow;Use a fixed or faked clock
+M:System.Threading.Thread.Sleep(System.Int32);Wait for the condition with a bounded timeout
+M:System.Threading.Thread.Sleep(System.TimeSpan);Wait for the condition with a bounded timeout
+T:NUnit.Framework.Legacy.ClassicAssert;Compare the outcome with ShouldEqual
+M:NUnit.Framework.Assert.Multiple(System.Action);Compare one outcome object with ShouldEqual
+M:NUnit.Framework.Assert.Multiple(System.Func{System.Threading.Tasks.Task});Compare one outcome object with ShouldEqual
+M:NUnit.Framework.Assert.MultipleAsync(System.Func{System.Threading.Tasks.Task});Compare one outcome object with ShouldEqual
+M:NUnit.Framework.Assert.EnterMultipleScope;Compare one outcome object with ShouldEqual
