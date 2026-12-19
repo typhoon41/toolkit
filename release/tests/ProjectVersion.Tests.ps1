@@ -104,4 +104,12 @@ Describe 'New-RepositorySnapshot at a revision' {
             Pop-Location
         }
     }
+
+    It 'reads the version of a project saved with a byte order mark' {
+        $repository = New-TestRepository (Join-Path $TestDrive 'byte-order-mark')
+        Set-TestFile $repository 'Lib.csproj' "$([char]0xFEFF)$(New-ProjectContent '1.0.0')"
+        Save-TestCommit $repository 'chore: first'
+        $snapshot = New-RepositorySnapshot -RepositoryRoot $repository -Revision 'HEAD'
+        (Read-MSBuildVersion -Snapshot $snapshot -ProjectPath 'Lib.csproj').Text | Should -Be '1.0.0'
+    }
 }

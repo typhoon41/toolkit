@@ -23,7 +23,8 @@ function New-RepositorySnapshot {
             if ($LASTEXITCODE -ne 0) {
                 return $null
             }
-            (Invoke-Git show "$($this.Revision):$relative") -join "`n"
+            # git keeps a byte order mark, which ReadAllText above drops and the XML parser rejects.
+            ((Invoke-Git show "$($this.Revision):$relative") -join "`n").TrimStart([char]0xFEFF)
         }
         finally {
             Pop-Location
