@@ -71,7 +71,7 @@ a private one gets one free job and 1,800 minutes a month, which the weekly muta
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `dotnet` | `{}` | `solution` (required to enable .NET tools), `version` (`10.x`), `testProjects` (folders; tests with coverage and mutation testing; default: the solution's tests, no mutation), `buildArguments`, `inspectCodeSolution` (another solution or filter for InspectCode), `mutationArguments` |
+| `dotnet` | `{}` | `solution` (required to enable .NET tools), `version` (`10.x`), `testProjects` (folders; tests with coverage and mutation testing; default: the solution's tests, no mutation), `buildArguments`, `inspectCodeSolution` (another solution or filter for InspectCode), `mutationArguments`, `mutationWindowDays` (Stryker.NET mutates only code changed in that many days, plus code covered by changed tests; any other changed file in the test project, even a lock file, means everything, unless `since.ignore-changes-in` in `stryker-config.json` leaves it out; default: everything), `mutationTimeoutMinutes` (limit per test project; a run that hits it leaves no report; default: only the job's 180 minutes) |
 | `node` | `{}` | `path` (folder with `package.json`; required to enable front-end tools), `version` (`22.x`), `coverageCommand` (runs the front-end tests and writes `lcov.info` and `cobertura-coverage.xml`; without it they don't run, and the run warns if `package.json` has a `test` script), `coverageDirectory` (`coverage`, relative to `path`), `mutationCommand` |
 | `siteUrl` | `''` | Deployed site for the weekly ZAP baseline and Lighthouse CI |
 | `sonarCloud` | `{}` | `organization`, `projectKey` (enables it), `serviceConnection` (`SonarCloud`), `properties` (extra `key=value` lines) |

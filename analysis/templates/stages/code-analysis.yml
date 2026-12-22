@@ -6,7 +6,7 @@
 # knip, osv-scanner, gitleaks, semgrep, mutation, zap, lighthouse.
 
 parameters:
-  - name: dotnet                   # { solution, version, testProjects, buildArguments, inspectCodeSolution, mutationArguments }
+  - name: dotnet                   # { solution, version, testProjects, buildArguments, inspectCodeSolution, mutationArguments, mutationWindowDays, mutationTimeoutMinutes }
     type: object
     default: {}
   - name: node                     # { path, version, coverageCommand, coverageDirectory, mutationCommand }
@@ -95,6 +95,7 @@ stages:
           buildSteps: ${{ parameters.buildSteps }}
           pool: ${{ parameters.pool }}
           toolkitRepository: ${{ parameters.toolkitRepository }}
+          toolkitPath: ${{ parameters.toolkitPath }}
 
   - stage: AnalysisReport
     displayName: Report

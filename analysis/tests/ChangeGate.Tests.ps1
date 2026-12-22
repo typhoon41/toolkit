@@ -47,3 +47,27 @@ Describe 'Get-RecentCommitCount' {
         Get-RecentCommitCount -Days 7 -Path ' ', '' | Should -Be 1
     }
 }
+
+Describe 'Get-WindowBaseCommit' {
+    BeforeEach {
+        Push-Location (New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid())))
+        git init --quiet
+    }
+
+    AfterEach {
+        Pop-Location
+    }
+
+    It 'returns the newest commit older than the window' {
+        New-TestCommit -File 'Site/oldest.cs' -DaysAgo 30
+        New-TestCommit -File 'Site/old.cs' -DaysAgo 10
+        $expected = git rev-parse HEAD
+        New-TestCommit -File 'Site/new.cs' -DaysAgo 2
+        Get-WindowBaseCommit -Days 7 | Should -Be $expected
+    }
+
+    It 'returns an empty text when every commit is inside the window' {
+        New-TestCommit -File 'Site/new.cs' -DaysAgo 2
+        Get-WindowBaseCommit -Days 7 | Should -BeExactly ''
+    }
+}

@@ -27,6 +27,9 @@ parameters:
   - name: toolkitRepository
     type: string
     default: toolkit
+  - name: toolkitPath
+    type: string
+    default: $(Build.SourcesDirectory)/toolkit
 
 jobs:
   - ${{ if and(or(parameters.dotnet.solution, parameters.node.path), not(containsValue(parameters.skipTools, 'quality'))) }}:
@@ -92,6 +95,7 @@ jobs:
         blocking: ${{ containsValue(parameters.blockingTools, 'mutation') }}
         pool: ${{ parameters.pool }}
         toolkitRepository: ${{ parameters.toolkitRepository }}
+        toolkitPath: ${{ parameters.toolkitPath }}
 
   - ${{ if and(ne(parameters.siteUrl, ''), not(containsValue(parameters.skipTools, 'zap'))) }}:
     - template: zap.yml
