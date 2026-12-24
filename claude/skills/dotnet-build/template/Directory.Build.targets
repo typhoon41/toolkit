@@ -16,8 +16,9 @@
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 
-  <!-- A project that switches off the analyzers, lowers their modes, or lets warnings through fails the build. -->
-  <Target Name="ValidateAnalysisSettings" BeforeTargets="CoreCompile"
+  <!-- A project that switches off the analyzers, lowers their modes, or lets warnings through fails the build. It runs before
+       the SonarQube scanner turns TreatWarningsAsErrors off for its own build, just ahead of CoreCompile. -->
+  <Target Name="ValidateAnalysisSettings" BeforeTargets="PrepareForBuild"
           Condition="'$(DesignTimeBuild)' != 'true' and '$(MSBuildProjectExtension)' == '.csproj'">
     <Error Condition="'$(RunAnalyzers)' == 'false' or '$(RunAnalyzersDuringBuild)' == 'false' or '$(EnableNETAnalyzers)' == 'false'"
            Text="$(MSBuildProjectName) switches off build-time analysis (RunAnalyzers, RunAnalyzersDuringBuild or EnableNETAnalyzers). Remove the override and fix the diagnostics."
