@@ -46,7 +46,7 @@ jobs:
 
       - download: current
         displayName: Download SARIF
-        patterns: 'sarif-*/*.sarif'
+        patterns: '**/*.sarif'           # matched inside each artifact, never against the artifact's name
         continueOnError: true            # no SARIF at all, e.g. every SARIF tool skipped
 
       - pwsh: |
@@ -55,6 +55,9 @@ jobs:
             Where-Object { $_.Directory.Name -like 'sarif-*' })
           $files | Copy-Item -Destination $env:SARIF_DIRECTORY
           Write-Host "Collected $($files.Count) SARIF file(s)."
+          if ($files.Count -eq 0) {
+            Write-Host '##vso[task.logissue type=warning]No SARIF file was collected: the Scans tab and GitHub code scanning get no results from this run.'
+          }
           Write-Host "##vso[task.setvariable variable=HasSarif]$($files.Count -gt 0)"
         displayName: Collect SARIF
         env:

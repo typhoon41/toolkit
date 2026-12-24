@@ -20,6 +20,9 @@ parameters:
   - name: toolkitRepository
     type: string
     default: toolkit
+  - name: toolkitPath
+    type: string
+    default: $(Build.SourcesDirectory)/toolkit
   - name: strykerNetVersion
     type: string
     default: 5.2.0
@@ -47,13 +50,22 @@ jobs:
         - pwsh: dotnet tool install --global dotnet-stryker --version ${{ parameters.strykerNetVersion }}
           displayName: Install Stryker.NET
 
+        - ${{ if parameters.dotnet.mutationWindowDays }}:
+          - pwsh: '& "$env:TOOLKIT_PATH/analysis/scripts/Set-MutationBase.ps1" -Days ([int]$env:WINDOW_DAYS)'
+            displayName: Find the last commit before the window
+            workingDirectory: $(System.DefaultWorkingDirectory)
+            env:
+              TOOLKIT_PATH: ${{ parameters.toolkitPath }}
+              WINDOW_DAYS: ${{ parameters.dotnet.mutationWindowDays }}
+
         - ${{ each project in parameters.dotnet.testProjects }}:
-          - pwsh: >-
-              dotnet stryker --reporter html --reporter progress
-              --output '$(Build.ArtifactStagingDirectory)/mutation/${{ replace(replace(project, '/', '-'), '\', '-') }}'
-              ${{ parameters.dotnet.mutationArguments }}
+          - pwsh: |
+              $since = @(if ($env:MUTATIONBASECOMMIT) { "--since:$env:MUTATIONBASECOMMIT" })
+              dotnet stryker --reporter html --reporter progress @since `
+                --output '$(Build.ArtifactStagingDirectory)/mutation/${{ replace(replace(project, '/', '-'), '\', '-') }}' ${{ parameters.dotnet.mutationArguments }}
             displayName: Stryker.NET ${{ project }}
             workingDirectory: $(System.DefaultWorkingDirectory)/${{ project }}
+            timeoutInMinutes: ${{ coalesce(parameters.dotnet.mutationTimeoutMinutes, 0) }}   # 0: only the job's limit
             continueOnError: ${{ not(parameters.blocking) }}
 
       - ${{ if parameters.node.mutationCommand }}:
