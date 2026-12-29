@@ -33,6 +33,9 @@ parameters:
   - name: weeklyWindowDays
     type: number
     default: 7
+  - name: releaseBranch            # its last CI run names the analysis run, e.g. 1.3.0.2-analysis.1
+    type: string
+    default: refs/heads/main
   - name: skipTools
     type: object
     default: []
@@ -56,10 +59,10 @@ parameters:
 stages:
   - stage: AnalysisGate
     displayName: Change gate
+    pool:
+      vmImage: ubuntu-latest
     jobs:
       - job: Changes
-        pool:
-          vmImage: ubuntu-latest
         steps:
           - template: ../../../release/templates/steps/checkout.yml
             parameters:
@@ -77,6 +80,26 @@ stages:
               TOOLKIT_PATH: ${{ parameters.toolkitPath }}
               WINDOW_DAYS: ${{ parameters.weeklyWindowDays }}
               CHANGE_PATHS: ${{ join(';', parameters.changePaths) }}
+
+          - pwsh: |
+              & "$env:TOOLKIT_PATH/analysis/scripts/Resolve-RunName.ps1" `
+                -BuildNumber $env:BUILD_BUILDNUMBER `
+                -ProjectUrl $env:PROJECT_URL `
+                -RepositoryId $env:BUILD_REPOSITORY_ID `
+                -RepositoryType $env:BUILD_REPOSITORY_PROVIDER `
+                -ReleaseBranch $env:RELEASE_BRANCH
+            name: RunName
+            displayName: Look up the last main build
+            env:
+              TOOLKIT_PATH: ${{ parameters.toolkitPath }}
+              PROJECT_URL: $(System.CollectionUri)$(System.TeamProjectId)
+              RELEASE_BRANCH: ${{ parameters.releaseBranch }}
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+      - template: ../../../release/templates/jobs/run-counter.yml
+        parameters:
+          planJob: Changes
+          planStep: RunName
 
   - stage: Analysis
     dependsOn: AnalysisGate

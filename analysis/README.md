@@ -44,6 +44,15 @@ The project's pipeline holds the schedules (templates can't), as in the examples
   The weekly run adds the weekly jobs to the daily ones.
 - **Manual**: everything, weekly jobs included.
 
+## Run names
+
+A run is named after the last CI run of `releaseBranch`, with a counter per version: `0.10.1.4-analysis.1`,
+`0.10.1.4-analysis.2`. That main run counts whatever its result, and the analysed commit can be newer than it. The
+main pipeline must be in the same Azure DevOps project and build the same repository.
+
+A pipeline that sets its own `name:` keeps it. Without a main run to name it after, a run keeps Azure's default
+name (`20261227.1`) and warns.
+
 ## Where the results are
 
 1. **GitHub → Security → Code scanning**: SARIF of InspectCode, OSV-Scanner, Gitleaks and Semgrep, one category
@@ -80,6 +89,7 @@ a private one gets one free job and 1,800 minutes a month, which the weekly muta
 | `changePaths` | `[ '.' ]` | What counts as a code change for the weekly gate |
 | `weeklyScheduleName` | `Weekly` | Display name of the weekly schedule |
 | `weeklyWindowDays` | `7` | The weekly gate's window |
+| `releaseBranch` | `refs/heads/main` | The branch whose last CI run names the analysis run ([Run names](#run-names)) |
 | `skipTools` | `[]` | Tools to leave out, by the names above |
 | `blockingTools` | `[]` | Tools whose findings fail the run |
 | `buildSteps` | `[]` | Steps every building job runs first (private feeds, code generation) |
