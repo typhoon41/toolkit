@@ -12,6 +12,7 @@ param(
     [Parameter(Mandatory)] [string] $ProjectUrl,
     [Parameter(Mandatory)] [string] $RepositoryId,
     [Parameter(Mandatory)] [string] $RepositoryType,
+    [Parameter(Mandatory)] [int] $DefinitionId,
     [string] $ReleaseBranch = 'refs/heads/main'
 )
 $ErrorActionPreference = 'Stop'
@@ -21,11 +22,12 @@ Import-Module (Join-Path $PSScriptRoot '../module/AnalysisTooling') -Force
 
 try {
     $mainBuild = @{
-        ProjectUrl     = $ProjectUrl
-        RepositoryId   = $RepositoryId
-        RepositoryType = $RepositoryType
-        Branch         = $ReleaseBranch
-        Token          = $env:SYSTEM_ACCESSTOKEN
+        ProjectUrl           = $ProjectUrl
+        RepositoryId         = $RepositoryId
+        RepositoryType       = $RepositoryType
+        Branch               = $ReleaseBranch
+        AnalysisDefinitionId = $DefinitionId
+        Token                = $env:SYSTEM_ACCESSTOKEN
     }
     $runName = Get-AnalysisRunName -BuildNumber $BuildNumber -MainBuild $mainBuild
     Set-PipelineVariable -Name RunName -Value $runName -Output

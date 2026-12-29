@@ -5,6 +5,7 @@ function Get-MainBuildNumber {
         [Parameter(Mandatory)] [string] $RepositoryId,
         [Parameter(Mandatory)] [string] $RepositoryType,
         [Parameter(Mandatory)] [ValidatePattern('^refs/')] [string] $Branch,
+        [Parameter(Mandatory)] [int] $AnalysisDefinitionId,   # an analysis with a CI trigger must not name itself
         [AllowEmptyString()] [string] $Token
     )
     $request = @{
@@ -26,8 +27,9 @@ function Get-MainBuildNumber {
     if ($response -isnot [pscustomobject] -or -not $response.PSObject.Properties['value']) {
         throw 'Azure DevOps did not return a list of builds'
     }
+    $mainBuilds = $response.value | Where-Object { $_.definition.id -ne $AnalysisDefinitionId }
     # A package pipeline has the default number until its plan names the run.
-    $response.value | ForEach-Object buildNumber | Where-Object {
+    $mainBuilds | ForEach-Object buildNumber | Where-Object {
         $_ -match '^[A-Za-z0-9][A-Za-z0-9._-]*$' -and -not (Test-DefaultBuildNumber -BuildNumber $_)
     } | Select-Object -First 1
 }

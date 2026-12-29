@@ -50,8 +50,8 @@ A run is named after the last CI run of `releaseBranch`, with a counter per vers
 `0.10.1.4-analysis.2`. That main run counts whatever its result, and the analysed commit can be newer than it. The
 main pipeline must be in the same Azure DevOps project and build the same repository.
 
-A pipeline that sets its own `name:` keeps it. Without a main run to name it after, a run keeps Azure's default
-name (`20261227.1`) and warns.
+A pipeline that sets its own `name:` keeps it, unless that name looks like Azure's default (`20261227.1`). Without a
+main run to name it after, a run keeps the default name and warns.
 
 ## Where the results are
 

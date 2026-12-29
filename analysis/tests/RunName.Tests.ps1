@@ -3,16 +3,22 @@ BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../module/AnalysisTooling') -Force
 
     $script:mainBuild = @{
-        ProjectUrl     = 'https://dev.azure.com/owner/project'
-        RepositoryId   = 'owner/name'
-        RepositoryType = 'GitHub'
-        Branch         = 'refs/heads/main'
-        Token          = 'token'
+        ProjectUrl           = 'https://dev.azure.com/owner/project'
+        RepositoryId         = 'owner/name'
+        RepositoryType       = 'GitHub'
+        Branch               = 'refs/heads/main'
+        AnalysisDefinitionId = 3
+        Token                = 'token'
+    }
+
+    function New-Build {
+        param([string] $BuildNumber, [int] $DefinitionId = 2)
+        [pscustomobject]@{ buildNumber = $BuildNumber; definition = [pscustomobject]@{ id = $DefinitionId } }
     }
 
     function New-BuildList {
         param([string[]] $BuildNumber)
-        [pscustomobject]@{ value = @($BuildNumber | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ buildNumber = $_ } }) }
+        [pscustomobject]@{ value = @($BuildNumber | Where-Object { $_ } | ForEach-Object { New-Build -BuildNumber $_ }) }
     }
 }
 
@@ -40,6 +46,17 @@ Describe 'Get-MainBuildNumber' {
         Mock Invoke-RestMethod -ModuleName AnalysisTooling { $builds }.GetNewClosure()
 
         Get-MainBuildNumber @mainBuild | Should -Be $Expected
+    }
+
+    It 'skips runs of the analysis itself' {
+        $builds = [pscustomobject]@{ value = @(
+                New-Build -BuildNumber '0.11.0.1-analysis.1' -DefinitionId 3
+                New-Build -BuildNumber '0.11.0.1'
+            )
+        }
+        Mock Invoke-RestMethod -ModuleName AnalysisTooling { $builds }.GetNewClosure()
+
+        Get-MainBuildNumber @mainBuild | Should -Be '0.11.0.1'
     }
 
     It 'asks for CI runs of any status and result' {

@@ -87,6 +87,7 @@ stages:
                 -ProjectUrl $env:PROJECT_URL `
                 -RepositoryId $env:BUILD_REPOSITORY_ID `
                 -RepositoryType $env:BUILD_REPOSITORY_PROVIDER `
+                -DefinitionId $env:SYSTEM_DEFINITIONID `
                 -ReleaseBranch $env:RELEASE_BRANCH
             name: RunName
             displayName: Look up the last main build
