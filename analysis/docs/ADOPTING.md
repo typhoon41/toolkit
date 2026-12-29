@@ -102,5 +102,6 @@ A later repository: open the token → **Edit → Repository access** → add it
 | Warning "The front-end tests did not run" | Set `node.coverageCommand` to the command that runs them with coverage |
 | `Test-CodeChange.ps1` or `New-AnalysisSummary.ps1` not found | The toolkit is a fork with another name: set `toolkitPath` to `$(Build.SourcesDirectory)/<fork name>` |
 | No scheduled runs | A UI trigger overrides the YAML (§5.5), or the file isn't on `main` yet |
+| Warning "The run keeps its default name" | No CI run of `main` with its own `name:` yet, or the main pipeline is in another Azure DevOps project ([README](../README.md#run-names)) |
 | The weekly run did nothing | Expected when the *Change gate* log shows 0 commits in the window under `changePaths` |
 | InspectCode fails to load a project | Point `dotnet.inspectCodeSolution` at a solution or filter without it |
