@@ -39,7 +39,7 @@ dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggesti
 dotnet_style_parentheses_in_other_operators = never_if_unnecessary:suggestion
 dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion
 # Modifier preferences 
-dotnet_style_require_accessibility_modifiers = always:error
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:error
 dotnet_style_readonly_field = true:warning
 # Expression-level preferences 
 dotnet_style_coalesce_expression = true:error
@@ -698,7 +698,8 @@ dotnet_diagnostic.IDE0302.severity = suggestion # IDE0302: Use collection expres
 dotnet_diagnostic.IDE0303.severity = suggestion # IDE0303: Use collection expression for Create()
 dotnet_diagnostic.IDE0304.severity = suggestion # IDE0304: Use collection expression for builder
 dotnet_diagnostic.IDE0305.severity = suggestion # IDE0305: Use collection expression for fluent
-dotnet_diagnostic.IDE0320.severity = warning # IDE0320: Make anonymous function static
+# The compiler already caches lambdas that capture nothing, so the keyword would only add noise.
+dotnet_diagnostic.IDE0320.severity = none # IDE0320: Make anonymous function static
 dotnet_diagnostic.IDE0330.severity = error # IDE0330: Prefer 'System.Threading.Lock'
 dotnet_diagnostic.IDE1005.severity = error # IDE1005: Delegate invocation can be simplified
 dotnet_diagnostic.IDE1005WithoutSuggestion.severity = error # IDE1005: Delegate invocation can be simplified
